@@ -221,3 +221,50 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ==========================================
+# ScoutIQ - Project Specific
+# ==========================================
+
+# Raw and processed football datasets
+/data/raw/*
+/data/processed/*
+/data/external/*
+/data/interim/*
+
+# Preserve data folder structure
+!/data/raw/.gitkeep
+!/data/processed/.gitkeep
+!/data/external/.gitkeep
+!/data/interim/.gitkeep
+
+# Trained machine learning models
+/models/*.pkl
+/models/*.joblib
+/models/*.pickle
+
+# Database files and backups
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.backup
+
+# Generated reports and exports
+/outputs/
+/exports/
+
+# Additional environment credentials
+.env.*
+!.env.example
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+.venv-*/
