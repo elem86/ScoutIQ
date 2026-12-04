@@ -1,0 +1,6 @@
+pandas
+numpy
+pyarrow
+requests
+psycopg[binary]
+pytest
