@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from src.scoutiq_nine_role_similarity import (
-    NineRoleSimilarityEngine, SearchFilters, install_winger_union, ARCHETYPES, ROLE, RKEY
+    NineRoleSimilarityEngine, SearchFilters, install_winger_union, assert_saved_unaffected_rankings, ARCHETYPES, ROLE, RKEY
 )
 
 
@@ -123,6 +123,44 @@ class WingerReleaseConstructionTests(unittest.TestCase):
         bad.loc[0,'z__a']=np.nan
         with self.assertRaisesRegex(ValueError,'Nonfinite'):
             NineRoleSimilarityEngine(bad,e._registry)
+
+
+
+
+class SavedRankingParityTests(unittest.TestCase):
+    def sample(self):
+        return pd.DataFrame([
+            {'query_id':'eng:2526:12:Centre-back', 'rank':1,'player_id':42,'comp':'eng','season':'2526',ROLE:'Centre-back','distance':0.15},
+            {'query_id':'eng:2526:12:Centre-back', 'rank':2,'player_id':43,'comp':'ita','season':'2425',ROLE:'Centre-back','distance':0.29},
+        ])
+
+    def test_dtype_only_difference_does_not_trigger_false_failure(self):
+        # Same actual rank and candidate, but Parquet nullable integer dtype vs CSV int64.
+        old = self.sample()
+        new = self.sample().astype({'rank':'Int64','player_id':'Int64'})
+        self.assertFalse(old[['query_id','rank','player_id']].equals(new[['query_id','rank','player_id']]))
+        self.assertEqual(assert_saved_unaffected_rankings(old,new),2)
+
+    def test_actual_rank_reversal_still_fails(self):
+        old = self.sample()
+        new = self.sample()
+        new.loc[0,'player_id']=999
+        with self.assertRaisesRegex(ValueError,'genuinely changed'):
+            assert_saved_unaffected_rankings(old,new)
+
+    def test_actual_distance_change_still_fails(self):
+        old = self.sample()
+        new = self.sample()
+        new.loc[0,'distance']=0.2
+        with self.assertRaises(AssertionError):
+            assert_saved_unaffected_rankings(old,new)
+
+    def test_same_id_other_season_still_fails(self):
+        old = self.sample()
+        new = self.sample()
+        new.loc[1,'season']='2526'
+        with self.assertRaisesRegex(ValueError,'genuinely changed'):
+            assert_saved_unaffected_rankings(old,new)
 
 
 if __name__ == '__main__':

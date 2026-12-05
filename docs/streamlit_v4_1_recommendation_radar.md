@@ -1,0 +1,5 @@
+# v4.1 — Similar Players radar comparison
+
+The selected recommendation and the reference are overlaid on the same dark-theme radar. The default Scouting performance tab uses the existing role-specific descriptive percentiles; the Similarity-model features tab uses the validated model's standardized percentiles. Each profile uses its own season's same-role benchmark. The charts align by feature ID, omit missing/nonfinite axes on both sides, and require three shared axes. No zero imputation. Names include profile context when necessary. The recommendation selection re-renders both charts. The existing contribution and gap explanations remain unchanged, as do the index, filters, and models.
+
+Local acceptance: select a reference on Similar Players, inspect two different recommendations, verify both colored traces and legend names update, switch radar tabs (including Winger's 11 model features), and confirm the original rankings and contribution chart are unchanged. If no suitable benchmark exists, an explanatory message replaces the radar.
