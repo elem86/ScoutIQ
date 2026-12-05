@@ -8,8 +8,12 @@ from src.scoutiq_nine_role_navigation import (
     selector_key_for_profile, request_profile, role_selected, apply_requested_navigation,
 )
 from src.scoutiq_similarity import NOTICE, LATEST_SEASON
-from src.scoutiq_watchlist_navigation import request_save, COMPARE_PAIR
+from src.scoutiq_watchlist_navigation import request_save, request_comparison, COMPARE_PAIR
+from src.scoutiq_profile_recommendations import (
+    FULL_REFERENCE, profile_search_filters, profile_recommendations, request_full_search,
+)
 from src.scoutiq_watchlists_ui import watchlists_page
+from src.scoutiq_criteria_ui import recruitment_criteria_page
 from src.scoutiq_watchlists import find_profile
 from src.scoutiq_nine_role_app_support import (
     age_label, season_label, profile_key, profile_label, discover, compare_profiles,
@@ -180,6 +184,60 @@ def save_profile_button(row, key, label='Add to watchlist'):
     st.button(label, on_click=request_save, args=(st.session_state, profile_key(row)), key=key)
 
 
+def similar_players_preview(engine, q, raw, ml_ready):
+    """Show actual same-role recommendations without leaving the player profile."""
+    with st.expander(f'Similar players · {q.primary_position}', expanded=True):
+        if not ml_ready:
+            st.info('This recorded position has no ML-ready reference profile. You can still inspect its statistics and compare it with other recorded players using Player comparison.')
+            return
+        key = profile_key(q)
+        scope = 'profile_sim_' + repr(key)
+        st.caption(f'{season_label(q.season_start)} · Same recorded position · All covered competitions. Known ended careers are excluded. Smaller RMS distance means closer statistical style, not better ability.')
+        a, b = st.columns(2)
+        mins = a.selectbox('Candidate minimum minutes', [450, 900, 1800], index=1, key=scope+'_mins')
+        top = b.selectbox('Number of similar players', [5, 10, 20], index=1, key=scope+'_top')
+        cfg = profile_search_filters(q, int(mins), int(top))
+        result = profile_recommendations(engine, q, ml_ready=ml_ready, min_minutes=int(mins), top_k=int(top))
+        st.caption(f'{result.returned_count:,} recommendations from {result.eligible_count:,} eligible unique players. Filters are not relaxed.')
+        st.button('Open full Similar Players search', on_click=request_full_search,
+                  args=(st.session_state, key, cfg), key=scope+'_full')
+        hits = result.recommendations
+        if hits.empty:
+            st.info('No eligible similar players in this season. Adjust the minimum minutes or open the full search for more filters.')
+            return
+        table = display_table(hits)
+        cols = ['Rank','Player','Last observed club','Competition','Season','Minutes','Season-start age','RMS distance','Archetype']
+        show_table(table[[c for c in cols if c in table]])
+        opts = {profile_key(r): f"#{int(r['rank'])} · {profile_label(r)}" for _, r in hits.iterrows()}
+        candidate_key = scope+'_candidate'
+        # A changed filter can remove a previous selection; reset before creating its widget.
+        if st.session_state.get(candidate_key) not in opts:
+            st.session_state[candidate_key] = next(iter(opts))
+        chosen = st.selectbox('Compare with recommendation', list(opts), format_func=opts.__getitem__, key=candidate_key)
+        candidate = engine.reference(*chosen)
+        names = comparison_names(q, candidate)
+        left, right = st.columns(2)
+        left.button('Open recommended profile', on_click=open_profile, args=(chosen,), key=scope+'_open')
+        right.button('Open side-by-side comparison', on_click=request_comparison, args=(st.session_state, key, chosen), key=scope+'_compare')
+        save_profile_button(candidate, scope+'_save', 'Save recommendation to watchlist')
+        t1, n1 = descriptive_percentiles(q, raw)
+        t2, n2 = descriptive_percentiles(candidate, raw)
+        a, b = shared_radar_tables(t1, t2)
+        if len(a) >= 3:
+            radar([a, b], names, key=scope+'_radar')
+            st.caption(f'Scouting percentiles: {n1:,} and {n2:,} same-role, same-season benchmark profiles with 900+ minutes; at least 10 finite peers per metric. Missing axes are omitted.')
+        else:
+            # Fall back to the actual model feature percentiles, explicitly labeled.
+            t1, n1 = percentile_profile(engine, q)
+            t2, n2 = percentile_profile(engine, candidate)
+            a, b = shared_radar_tables(t1, t2)
+            if len(a) >= 3:
+                st.caption('Scouting benchmark unavailable; showing similarity-model feature percentiles instead.')
+                radar([a, b], names, key=scope+'_model_radar')
+            else:
+                st.caption('Fewer than three shared percentiles are available. Rankings and profile links remain available.')
+
+
 def full_profile(engine, profiles):
     st.title('Player profile')
     target = st.session_state.get('opened_profile')
@@ -244,8 +302,9 @@ def full_profile(engine, profiles):
             st.info('Fewer than three comparable features are available; showing the individual statistics without a radar.')
         show_table(scouting[['Feature','Source feature value','Percentile','Benchmark n','Interpretation']].round(3))
         st.caption('Percentiles describe relative volume or efficiency, not talent or role suitability. Higher is not always better (for example, errors). These scouting metrics do not modify similarity rankings.')
+    similar_players_preview(engine, q, raw, ml_ready)
     if ml_ready:
-        with st.expander(f'Similarity-model feature radar · {q.primary_position}'):
+        with st.expander(f'Advanced · Similarity-model feature radar · {q.primary_position}'):
             table, n = percentile_profile(engine,q)
             percentile_caption(q,n)
             a,b = st.columns([1,1])
@@ -343,9 +402,20 @@ def explorer(engine, profiles):
 def recruitment(engine, profiles):
     st.title('Similar players')
     st.write('Choose a specific recorded-position profile, then configure recruitment filters. Rankings use equal-weight RMS distance within that same position. Winger retrieval uses 11 features.')
-    key = picker(profiles, 'search_ref', 'Reference player')
-    if key is None: return
-    q = engine.reference(*key)
+    key = st.session_state.get(FULL_REFERENCE)
+    if key is not None:
+        if st.button('Choose another reference player', key='clear_profile_similarity_reference'):
+            st.session_state.pop(FULL_REFERENCE, None)
+            st.rerun()
+        try:
+            q = engine.reference(*key)
+        except KeyError:
+            st.warning('The requested reference is no longer available in the similarity index. Choose another reference player.')
+            return
+    else:
+        key = picker(profiles, 'search_ref', 'Reference player')
+        if key is None: return
+        q = engine.reference(*key)
     profile_card(q)
     save_profile_button(q, 'search_reference_watchlist', 'Save reference to watchlist')
     observed = sorted(profiles.season_start.unique().tolist())
@@ -446,7 +516,7 @@ def comparison(engine, profiles):
     st.caption('Compare any recorded profiles in the same position, including different seasons or limited-minute samples. ML eligibility is not required.')
     pair = st.session_state.get(COMPARE_PAIR)
     if pair is not None:
-        st.caption('Comparing two exact saved watchlist profiles. No minimum-minute filter is applied.')
+        st.caption('Comparing two exact selected profiles. No minimum-minute filter is applied.')
         if st.button('Choose different comparison players', key='clear_watchlist_pair'):
             st.session_state.pop(COMPARE_PAIR, None)
             st.rerun()
@@ -518,11 +588,11 @@ def comparison(engine, profiles):
 def main():
     st.markdown('''<style>.portrait-placeholder{width:100px;height:110px;border-radius:14px;background:#233d3b;color:#a7efdc;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;} [data-testid=stMetricValue]{font-weight:650;} [data-testid=stVerticalBlockBorderWrapper]{border-radius:12px;} </style>''',unsafe_allow_html=True)
     st.sidebar.title('⚽ ScoutIQ')
-    st.sidebar.caption('Football intelligence · v4.2 Watchlists')
+    st.sidebar.caption('Football intelligence · v4.3.1 Profile recommendations')
     # The radio's widget-owned key must only be updated before instantiation.
     # open_profile() records a request rather than mutating 'nav' mid-run.
     apply_requested_navigation(st.session_state)
-    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Watchlists'], key='nav')
+    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Recruitment search','Watchlists'], key='nav')
     if st.sidebar.button('Reload and verify local artifacts'):
         load_engine.clear()
         load_raw.clear()
@@ -537,11 +607,14 @@ def main():
         st.stop()
     profiles = engine.profiles()
     st.caption(NOTICE)
-    if page in ('Player explorer','Player profile','Player comparison','Watchlists'):
+    if page in ('Player explorer','Player profile','Player comparison','Recruitment search','Watchlists'):
         raw = raw_for_ui()
         if raw is None:
             st.warning('Full scouting catalogue unavailable; only indexed profiles can be selected until source artifacts are restored.')
         profiles = scouting_catalog(profiles, raw)
+    if page == 'Recruitment search':
+        recruitment_criteria_page(profiles, raw, open_profile, save_profile_button)
+        return
     if page == 'Watchlists':
         watchlists_page(engine, profiles, picker, open_profile)
         return
