@@ -1,10 +1,13 @@
 """ScoutIQ local MVP. Run from the repository root with Streamlit."""
 from pathlib import Path
 import pandas as pd
+import plotly.express as px
 import streamlit as st
 from src.scoutiq_similarity import SimilarityEngine, SearchFilters, NOTICE, LATEST_SEASON
 from src.scoutiq_app_support import (age_label, season_label, profile_key, profile_label,
-                                     discover, compare_profiles, display_table)
+                                     discover, compare_profiles, display_table, league_label, feature_label,
+                                     percentile_profile, raw_values, portrait_for, comparison_names,
+                                     metric_direction, radar_figure, horizontal_figure)
 
 ROOT = Path(__file__).resolve().parent
 st.set_page_config(page_title='ScoutIQ | Recruitment intelligence', page_icon='⚽', layout='wide')
@@ -16,13 +19,13 @@ def load_engine(root):
 
 
 def show_table(frame):
-    st.dataframe(frame, hide_index=True, use_container_width=True)
+    st.dataframe(frame, hide_index=True, width="stretch")
 
 
-def picker(profiles, prefix, title, role=None):
+def picker(profiles, prefix, title, role=None, search=True):
     """Always select a complete profile key; never automatically resolve by name."""
     st.markdown(f'**{title}**')
-    name = st.text_input('Player name (substring)', key=f'{prefix}_name')
+    name = st.text_input('Player name (substring)', key=f'{prefix}_name') if search else ''
     p = discover(profiles, name=name, roles=None if role is None else [role])
     if p.empty:
         st.info('No matching profiles.')
@@ -37,14 +40,110 @@ def picker(profiles, prefix, title, role=None):
 
 
 def profile_card(row):
-    st.subheader(str(row.player))
-    st.caption(f'{row.profile_last_team} · {row.comp} · {season_label(row.season_start)} · ID {row.player_id}')
-    a, b, c = st.columns(3)
-    a.metric('Minutes', f'{int(row.minutes):,}')
-    b.metric('Season-start age', age_label(row))
-    c.metric('Position', str(row.primary_position))
-    st.write(f'**Archetype:** {row.archetype}  |  **Career status:** {row.career_status}')
-    st.caption(f'Assignment warning: {row.assignment_warning} · Role shift warning: {row.role_shift_warning} · Birth-date status: {row.birth_date_status}')
+    with st.container(border=True):
+        pic, info = st.columns([1, 5])
+        with pic:
+            portrait = portrait_for(ROOT / 'data' / 'processed' / 'scoutiq_portraits', row.player_id)
+            if portrait:
+                try:
+                    st.image(str(portrait[0]), width=105)
+                    st.caption(portrait[1])
+                except Exception:
+                    st.caption('Portrait unavailable')
+            else:
+                import html
+                initials = ''.join(w[0] for w in str(row.player).split()[:2]).upper()
+                st.markdown('<div class="portrait-placeholder">' + html.escape(initials) + '</div>', unsafe_allow_html=True)
+        with info:
+            st.subheader(str(row.player))
+            st.caption(f'{row.profile_last_team} · {league_label(row.comp)} · {season_label(row.season_start)}')
+            st.write(f'**{row.primary_position}**')
+            st.caption(f'Archetype: {row.archetype}')
+            st.caption('Archetype describes a historical cluster, not every individual metric.')
+            a, b = st.columns(2)
+            a.metric('Minutes', f'{int(row.minutes):,}')
+            b.metric('Season-start age', age_label(row))
+        with st.expander('Profile metadata and warnings'):
+            st.write(f'Player ID: {row.player_id} · Career status: {row.career_status}')
+            st.caption('Cluster descriptions use historical model benchmarks; season-specific percentiles can differ. Borderline assignments warrant extra caution.')
+            st.caption(f'Assignment warning: {row.assignment_warning} · Role shift warning: {row.role_shift_warning} · Birth-date status: {row.birth_date_status}')
+
+
+@st.cache_data(show_spinner=False)
+def load_raw(root):
+    # Engine has already checked this source fingerprint on load/reload.
+    p = Path(root) / 'data' / 'processed' / 'scoutiq_features' / 'player_season_features.parquet'
+    f = pd.read_parquet(p)
+    f['season'] = f.season.astype(str)
+    return f.set_index(['comp','season','player_id'], verify_integrity=True)
+
+
+def raw_for_ui():
+    try:
+        return load_raw(str(ROOT))
+    except Exception:
+        st.caption('Source feature values unavailable; standardized percentiles remain available.')
+        return None
+
+
+def radar(tables, names):
+    fig = radar_figure(tables, names)
+    if not fig.data:
+        st.info('No benchmark cohort available for this selection.'); return
+    st.plotly_chart(fig, width='stretch')
+
+
+def percentile_bars(tables, names):
+    if not any(t.Percentile.notna().any() for t in tables):
+        st.info('No benchmark cohort available for this selection.'); return
+    st.plotly_chart(horizontal_figure(tables[0].Feature, [(n,t.Percentile) for n,t in zip(names,tables)],
+                    axis_title='Numeric percentile (0–100)', percentile=True), width='stretch')
+
+
+def percentile_caption(row, n):
+    st.caption(f'{season_label(row.season_start)} · {row.primary_position} · {n:,} eligible historical profiles (≥900 minutes, all covered competitions). Percentile is the midrank of the standardized numeric value; higher does not always mean better. Clipping can create ties. Not an ability score.')
+    if row.minutes < 900:
+        st.warning('Selected profile has fewer than 900 minutes; interpret its benchmark comparison cautiously.')
+
+
+def full_profile(engine, profiles):
+    st.title('Player profile')
+    target = st.session_state.get('opened_profile')
+    if target is not None:
+        if st.button('Choose another player'):
+            st.session_state.pop('opened_profile',None); st.rerun()
+        key = target
+    else:
+        key = picker(profiles, 'full_profile', 'Select player')
+    if key is None: return
+    q = engine.reference(*key)
+    profile_card(q)
+    table, n = percentile_profile(engine,q)
+    st.subheader('Positional statistical profile')
+    percentile_caption(q,n)
+    a,b = st.columns([1,1])
+    with a: radar([table],[str(q.player)])
+    with b: percentile_bars([table],[str(q.player)])
+    table['Source feature value'] = raw_values(raw_for_ui(),q,table['Feature ID'])
+    table['Percentile'] = table['Percentile'].round(1)
+    table['Interpretation'] = table['Feature ID'].map(metric_direction)
+    show_table(table[['Feature','Source feature value','Percentile','Interpretation']].round(3))
+    with st.expander('Advanced statistics — standardized values'):
+        show_table(table[['Feature','Standardized value']].round(3))
+    st.caption('Source values shown only for exact registry feature matches; missing values are not imputed. Some source fields are benchmark-specific, not raw match counts.')
+    st.subheader('Observed career history')
+    history = discover(profiles.loc[profiles.player_id.eq(q.player_id)])
+    show_table(display_table(history))
+    options = {profile_key(r): profile_label(r) for _,r in history.iterrows()}
+    chosen = st.selectbox('Open another historical season or competition', list(options), index=list(options).index(key),
+                          format_func=options.__getitem__, key=f'history_{key[0]}_{key[1]}_{key[2]}')
+    if chosen != key:
+        st.button('Open selected historical profile', on_click=open_profile, args=(chosen,), key='history_open')
+
+
+def open_profile(key):
+    st.session_state['opened_profile'] = key
+    st.session_state['nav'] = 'Player profile'
 
 
 def overview(engine, profiles):
@@ -58,12 +157,17 @@ def overview(engine, profiles):
     left, right = st.columns(2)
     with left:
         st.subheader('Profiles by position')
-        st.bar_chart(profiles.primary_position.value_counts().rename('Profiles'))
+        counts = profiles.primary_position.value_counts().rename_axis('Position').reset_index(name='Profiles')
+        fig = px.bar(counts.sort_values('Profiles'), x='Profiles', y='Position', orientation='h', color_discrete_sequence=['#35d5ad'])
+        fig.update_layout(template='plotly_dark',height=380,margin=dict(l=0,r=10,t=10,b=10),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)')
+        st.plotly_chart(fig,width='stretch')
     with right:
         st.subheader('Profiles by season')
         counts = profiles.groupby('season_start').size().rename('Profiles')
         counts.index = counts.index.map(season_label)
-        st.bar_chart(counts)
+        fig = px.bar(x=counts.index.tolist(), y=counts.tolist(), labels={'x':'Season','y':'Profiles'}, color_discrete_sequence=['#35d5ad'])
+        fig.update_layout(template='plotly_dark', height=380,margin=dict(l=10,r=10,t=10,b=35),paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)')
+        st.plotly_chart(fig,width='stretch')
     st.subheader('Methodology')
     st.markdown('RMS distance uses equally weighted standardized features within each position. Smaller distance means a closer statistical profile. Archetypes are descriptive, not eligibility filters. The historical top-10 self-retrieval diagnostic is not a measure of scouting accuracy.')
     st.caption('Automated analytical parity passed in Notebook 14. Manual football review: informal inspection only; structured 63-pair assessment not completed.')
@@ -75,7 +179,7 @@ def explorer(engine, profiles):
     a,b,c = st.columns(3)
     roles = a.multiselect('Position', list(engine.roles))
     seasons = b.multiselect('Season', sorted(profiles.season_start.unique().tolist(), reverse=True), format_func=season_label)
-    leagues = c.multiselect('Competition code', sorted(profiles.comp.unique().tolist()))
+    leagues = c.multiselect('Competition', sorted(profiles.comp.unique().tolist()), format_func=league_label)
     mins = st.number_input('Minimum minutes', min_value=450, value=450, step=50)
     p = discover(profiles, name, roles or None, seasons or None, leagues or None, int(mins))
     st.write(f'**{len(p):,} matching historical profiles** — {p.player_id.nunique():,} distinct players')
@@ -85,16 +189,17 @@ def explorer(engine, profiles):
     show_table(display_table(p.head(200)))
     if len(p)>200:
         st.caption('Showing the first 200 profiles. Narrow the filters to find others.')
-    key = picker(p, 'explorer_detail', 'Inspect a profile')
+    key = picker(p, 'explorer_detail', 'Inspect a profile', search=False)
     if key is not None:
         q = engine.reference(*key)
         profile_card(q)
-        st.subheader('Standardized positional features')
-        vals = pd.DataFrame({'Feature':[x.removeprefix('z__') for x in engine.features(q.primary_position)],
+        st.button('Open full profile', on_click=open_profile, args=(key,), key='explorer_open')
+        st.caption('Open the full player profile for percentiles, radar and career history.')
+        with st.expander('Advanced statistics — standardized positional features'):
+            vals = pd.DataFrame({'Feature':[feature_label(x) for x in engine.features(q.primary_position)],
                              'Standardized value':[float(q[x]) for x in engine.features(q.primary_position)]})
-        st.bar_chart(vals.set_index('Feature'))
-        show_table(vals.round(3))
-        st.caption('Standardized values are not percentiles or ability grades. Negative is not necessarily worse; feature direction depends on the metric.')
+            show_table(vals.round(3))
+            st.caption('Standardized values are not percentiles or ability grades. Negative is not necessarily worse; feature direction depends on the metric.')
 
 
 def recruitment(engine, profiles):
@@ -112,7 +217,7 @@ def recruitment(engine, profiles):
         ends = [x for x in observed if x >= start]
         end = b.selectbox('Latest candidate season', ends, index=ends.index(default) if default in ends else 0, format_func=season_label, key='search_end')
         mins = c.number_input('Minimum minutes', min_value=450, value=900, step=50, key='search_minutes')
-        leagues = st.multiselect('Candidate competitions (empty = all)', sorted(profiles.comp.unique().tolist()), key='search_leagues')
+        leagues = st.multiselect('Candidate competitions (empty = all)', sorted(profiles.comp.unique().tolist()), key='search_leagues', format_func=league_label)
         a,b,c = st.columns(3)
         age_on = a.checkbox('Apply maximum season-start age', key='search_age_on')
         max_age = b.number_input('Maximum age (inclusive)', min_value=0, max_value=100, value=22, disabled=not age_on, key='search_age')
@@ -136,18 +241,41 @@ def recruitment(engine, profiles):
     if result.recommendations.empty:
         st.info('No eligible candidates. Change recruitment filters to try again.'); return
     hits = result.recommendations
-    show_table(display_table(hits))
+    detailed = display_table(hits)
+    main_cols = ['Rank','Player','Last observed club','Competition','Season','Minutes','Season-start age','RMS distance']
+    show_table(detailed[[c for c in main_cols if c in detailed]])
+    with st.expander('Full recommendation details — archetypes, warnings and feature gaps'):
+        show_table(detailed)
     st.subheader('Why are they similar?')
     opts = {profile_key(r): f"#{int(r['rank'])} · {profile_label(r)}" for _,r in hits.iterrows()}
     selected = st.selectbox('Inspect recommendation', list(opts), format_func=opts.__getitem__, key='search_candidate')
     candidate = engine.reference(*selected)
-    profile_card(candidate)
+    left,right = st.columns(2)
+    with left: profile_card(q)
+    with right: profile_card(candidate)
+    st.button('Open full profile', on_click=open_profile, args=(selected,), key='candidate_open')
     rank = int(hits.loc[hits.player_id.eq(candidate.player_id), 'rank'].iloc[0])
     e = result.explanations.loc[result.explanations['rank'].eq(rank)].copy()
-    st.bar_chart(e.set_index('feature')[['reference_z','candidate_z']].rename(columns={'reference_z':'Reference','candidate_z':'Candidate'}))
+    e['feature'] = e['feature'].map(feature_label)
+    names = comparison_names(q, candidate)
     e['Share of squared distance (%)'] = (e.distance_contribution * 100).round(2)
-    show_table(e[['feature','reference_z','candidate_z','absolute_z_gap','Share of squared distance (%)']].round(3).rename(columns={'feature':'Feature','reference_z':'Reference z','candidate_z':'Candidate z','absolute_z_gap':'Absolute gap'}))
+    closest = e.sort_values('absolute_z_gap',kind='stable').head(3)
+    largest = e.sort_values('absolute_z_gap',ascending=False,kind='stable').head(3)
+    a,b = st.columns(2)
+    with a:
+        st.markdown('**Closest statistical features**')
+        for row in closest.itertuples(): st.write(f'{row.feature} · gap {row.absolute_z_gap:.3f}')
+    with b:
+        st.markdown('**Largest statistical differences**')
+        for row in largest.itertuples(): st.write(f'{row.feature} · gap {row.absolute_z_gap:.3f}')
+    st.markdown('**Contribution to squared distance**')
+    contributions = e.sort_values('Share of squared distance (%)',ascending=False,kind='stable')
+    st.plotly_chart(horizontal_figure(contributions.feature,[('Distance contribution',contributions['Share of squared distance (%)'])],
+                    axis_title='Share of squared distance (%)',percentile=True),width='stretch')
     st.caption('Distance contributions describe squared statistical gaps, not causal importance. Exact matches have zero contribution. Smaller feature gaps indicate closer values, not necessarily stronger performance.')
+    with st.expander('Advanced statistics — standardized feature comparison'):
+        st.plotly_chart(horizontal_figure(e.feature,[(names[0],e.reference_z),(names[1],e.candidate_z)],axis_title='Standardized value (z)'),width='stretch')
+        show_table(e[['feature','reference_z','candidate_z','absolute_z_gap','Share of squared distance (%)']].round(3).rename(columns={'feature':'Feature','reference_z':names[0]+' z','candidate_z':names[1]+' z','absolute_z_gap':'Absolute gap'}))
 
 
 def comparison(engine, profiles):
@@ -163,17 +291,37 @@ def comparison(engine, profiles):
     with right: profile_card(engine.reference(*b))
     table, rms = compare_profiles(engine, a, b)
     st.metric('RMS distance (same position)', f'{rms:.4f}')
-    st.bar_chart(table.set_index('Feature')[['Reference z','Comparison z']])
-    show_table(table.round(3))
-    st.caption('Only compare distances within the same positional feature space. These standardized features are not ability scores or percentiles.')
+    q1, q2 = engine.reference(*a), engine.reference(*b)
+    t1,n1 = percentile_profile(engine,q1); t2,n2 = percentile_profile(engine,q2)
+    st.subheader('Positional percentile comparison')
+    percentile_caption(q1,n1); percentile_caption(q2,n2)
+    names = comparison_names(q1,q2)
+    l,r = st.columns(2)
+    with l: radar([t1,t2],names)
+    with r: percentile_bars([t1,t2],names)
+    raw = raw_for_ui()
+    out = pd.DataFrame({'Feature':t1.Feature,
+                        names[0]+' · value':raw_values(raw,q1,t1['Feature ID']),
+                        names[1]+' · value':raw_values(raw,q2,t2['Feature ID']),
+                        names[0]+' · percentile':t1.Percentile.round(1),
+                        names[1]+' · percentile':t2.Percentile.round(1),
+                        'Interpretation':t1['Feature ID'].map(metric_direction)})
+    show_table(out.round(3))
+    st.caption('Each percentile uses its own season cohort. Source values are exact feature matches only; missing fields stay blank.')
+    with st.expander('Standardized distance details'):
+        table.Feature = table.Feature.map(feature_label)
+        show_table(table.rename(columns={'Reference z':names[0]+' z','Comparison z':names[1]+' z'}).round(3))
+        st.caption('Only compare RMS distances within the same positional feature space.')
 
 
 def main():
+    st.markdown('''<style>.portrait-placeholder{width:100px;height:110px;border-radius:14px;background:#233d3b;color:#a7efdc;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;} [data-testid=stMetricValue]{font-weight:650;} [data-testid=stVerticalBlockBorderWrapper]{border-radius:12px;} </style>''',unsafe_allow_html=True)
     st.sidebar.title('⚽ ScoutIQ')
-    st.sidebar.caption('Football intelligence · Local MVP')
-    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Similar players','Player comparison'])
+    st.sidebar.caption('Football intelligence · Local MVP v3')
+    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison'], key='nav')
     if st.sidebar.button('Reload and verify local artifacts'):
         load_engine.clear()
+        load_raw.clear()
     st.sidebar.warning('Local research only. Source rights unresolved. Do not deploy or publish player-level data.')
     try:
         engine = load_engine(str(ROOT))
@@ -184,7 +332,7 @@ def main():
         st.stop()
     profiles = engine.profiles()
     st.caption(NOTICE)
-    {'Overview':overview,'Player explorer':explorer,'Similar players':recruitment,'Player comparison':comparison}[page](engine, profiles)
+    {'Overview':overview,'Player explorer':explorer,'Player profile':full_profile,'Similar players':recruitment,'Player comparison':comparison}[page](engine, profiles)
 
 
 if __name__ == '__main__':
