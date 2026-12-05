@@ -8,6 +8,9 @@ from src.scoutiq_nine_role_navigation import (
     selector_key_for_profile, request_profile, role_selected, apply_requested_navigation,
 )
 from src.scoutiq_similarity import NOTICE, LATEST_SEASON
+from src.scoutiq_watchlist_navigation import request_save, COMPARE_PAIR
+from src.scoutiq_watchlists_ui import watchlists_page
+from src.scoutiq_watchlists import find_profile
 from src.scoutiq_nine_role_app_support import (
     age_label, season_label, profile_key, profile_label, discover, compare_profiles,
     display_table, league_label, feature_label, percentile_profile, raw_values,
@@ -173,6 +176,10 @@ def percentile_caption(row, n):
         st.warning('Selected profile has fewer than 900 minutes; interpret its benchmark comparison cautiously.')
 
 
+def save_profile_button(row, key, label='Add to watchlist'):
+    st.button(label, on_click=request_save, args=(st.session_state, profile_key(row)), key=key)
+
+
 def full_profile(engine, profiles):
     st.title('Player profile')
     target = st.session_state.get('opened_profile')
@@ -218,6 +225,7 @@ def full_profile(engine, profiles):
         else:
             st.warning(f'{q.primary_position}: {int(q.minutes):,} recorded minutes, but this role is absent from the complete-case ML index. Descriptive statistics are available; model benchmarks and similarity rankings are not assigned to this player-position profile.')
     profile_card(q)
+    save_profile_button(q, "full_profile_watchlist")
     show_recorded_position_usage(q)
     # Editorial scouting view: intentionally differs by recorded position.
     # This is NOT the similarity feature space or its distance calculation.
@@ -320,6 +328,7 @@ def explorer(engine, profiles):
         q, ml_ready = resolve_display_profile(engine, engine.profiles(), raw_for_ui(), key)
         profile_card(q)
         st.button('Open full profile', on_click=open_profile, args=(key,), key='explorer_open')
+        save_profile_button(q, 'explorer_watchlist')
         st.caption('Open the full player profile for percentiles, radar and career history.')
         if ml_ready:
             with st.expander('Advanced statistics — standardized positional features'):
@@ -338,6 +347,7 @@ def recruitment(engine, profiles):
     if key is None: return
     q = engine.reference(*key)
     profile_card(q)
+    save_profile_button(q, 'search_reference_watchlist', 'Save reference to watchlist')
     observed = sorted(profiles.season_start.unique().tolist())
     default = LATEST_SEASON if LATEST_SEASON in observed else observed[-1]
     with st.expander('Recruitment filters', expanded=True):
@@ -383,6 +393,7 @@ def recruitment(engine, profiles):
     with left: profile_card(q)
     with right: profile_card(candidate)
     st.button('Open full profile', on_click=open_profile, args=(selected,), key='candidate_open')
+    save_profile_button(candidate, 'search_candidate_watchlist', 'Save recommendation to watchlist')
     names = comparison_names(q, candidate)
     st.subheader('Reference vs. recommendation — radar comparison')
     scouting_tab, model_tab = st.tabs(['Scouting performance', 'Similarity-model features'])
@@ -433,11 +444,24 @@ def recruitment(engine, profiles):
 def comparison(engine, profiles):
     st.title('Player comparison')
     st.caption('Compare any recorded profiles in the same position, including different seasons or limited-minute samples. ML eligibility is not required.')
-    role = st.selectbox('Shared position', sorted(profiles.primary_position.unique()), key='compare_role')
-    mins = st.number_input('Minimum recorded minutes for both players', min_value=1, value=1, step=50, key='compare_min_minutes')
-    left,right = st.columns(2)
-    with left: a = picker(profiles, 'compare_a', 'Reference profile', role, min_minutes=mins)
-    with right: b = picker(profiles, 'compare_b', 'Comparison profile', role, min_minutes=mins)
+    pair = st.session_state.get(COMPARE_PAIR)
+    if pair is not None:
+        st.caption('Comparing two exact saved watchlist profiles. No minimum-minute filter is applied.')
+        if st.button('Choose different comparison players', key='clear_watchlist_pair'):
+            st.session_state.pop(COMPARE_PAIR, None)
+            st.rerun()
+        a, b = pair
+        if find_profile(profiles, a) is None or find_profile(profiles, b) is None:
+            st.warning('At least one saved profile is unavailable in the current scouting catalogue. Choose different players.')
+            return
+        role = a[3]
+        left,right = st.columns(2)
+    else:
+        role = st.selectbox('Shared position', sorted(profiles.primary_position.unique()), key='compare_role')
+        mins = st.number_input('Minimum recorded minutes for both players', min_value=1, value=1, step=50, key='compare_min_minutes')
+        left,right = st.columns(2)
+        with left: a = picker(profiles, 'compare_a', 'Reference profile', role, min_minutes=mins)
+        with right: b = picker(profiles, 'compare_b', 'Comparison profile', role, min_minutes=mins)
     if a is None or b is None: return
     if a == b:
         st.info('Choose two different recorded profiles.'); return
@@ -445,8 +469,12 @@ def comparison(engine, profiles):
     ml_profiles=engine.profiles()
     q1, ready1 = resolve_display_profile(engine,ml_profiles,raw,a)
     q2, ready2 = resolve_display_profile(engine,ml_profiles,raw,b)
-    with left: profile_card(q1)
-    with right: profile_card(q2)
+    with left:
+        profile_card(q1)
+        save_profile_button(q1, 'compare_left_watchlist')
+    with right:
+        profile_card(q2)
+        save_profile_button(q2, 'compare_right_watchlist')
     if min(q1.minutes,q2.minutes)<900:
         st.warning('At least one player has fewer than 900 minutes in this role. Per-90 rates may be less representative of long-term performance; compare totals and exposure as well.')
     st.subheader(f'{role} — scouting performance comparison')
@@ -490,11 +518,11 @@ def comparison(engine, profiles):
 def main():
     st.markdown('''<style>.portrait-placeholder{width:100px;height:110px;border-radius:14px;background:#233d3b;color:#a7efdc;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;} [data-testid=stMetricValue]{font-weight:650;} [data-testid=stVerticalBlockBorderWrapper]{border-radius:12px;} </style>''',unsafe_allow_html=True)
     st.sidebar.title('⚽ ScoutIQ')
-    st.sidebar.caption('Football intelligence · v4.1 Scouting-first')
+    st.sidebar.caption('Football intelligence · v4.2 Watchlists')
     # The radio's widget-owned key must only be updated before instantiation.
     # open_profile() records a request rather than mutating 'nav' mid-run.
     apply_requested_navigation(st.session_state)
-    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison'], key='nav')
+    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Watchlists'], key='nav')
     if st.sidebar.button('Reload and verify local artifacts'):
         load_engine.clear()
         load_raw.clear()
@@ -509,11 +537,14 @@ def main():
         st.stop()
     profiles = engine.profiles()
     st.caption(NOTICE)
-    if page in ('Player explorer','Player profile','Player comparison'):
+    if page in ('Player explorer','Player profile','Player comparison','Watchlists'):
         raw = raw_for_ui()
         if raw is None:
             st.warning('Full scouting catalogue unavailable; only indexed profiles can be selected until source artifacts are restored.')
         profiles = scouting_catalog(profiles, raw)
+    if page == 'Watchlists':
+        watchlists_page(engine, profiles, picker, open_profile)
+        return
     {'Overview':overview,'Player explorer':explorer,'Player profile':full_profile,'Similar players':recruitment,'Player comparison':comparison}[page](engine, profiles)
 
 
