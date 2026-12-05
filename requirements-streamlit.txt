@@ -1,0 +1,2 @@
+# Install into the existing ScoutIQ environment; retain the validated backend dependencies.
+streamlit>=1.40,<2
