@@ -17,6 +17,7 @@ from src.scoutiq_watchlists_ui import watchlists_page
 from src.scoutiq_reports_ui import profile_report_panel, comparison_report_panel
 from src.scoutiq_written_reports_ui import written_report_panel
 from src.scoutiq_criteria_ui import recruitment_criteria_page
+from src.scoutiq_visual_ui import visual_page, extended_profile_panel
 from src.scoutiq_watchlists import find_profile
 from src.scoutiq_nine_role_app_support import (
     age_label, season_label, profile_key, profile_label, discover, compare_profiles,
@@ -301,6 +302,7 @@ def full_profile(engine, profiles):
         show_table(scouting[['Feature','Source feature value','Percentile','Benchmark n','Interpretation']].round(3))
         st.caption('Percentiles describe relative volume or efficiency, not talent or role suitability. Higher is not always better (for example, errors). These scouting metrics do not modify similarity rankings.')
     assessment=written_report_panel(ROOT,q)
+    extended_profile_panel(q, raw, profiles)
     profile_report_panel(engine,q,raw,scouting,ml_ready,lambda: load_position_usage(str(ROOT)),assessment=assessment)
     similar_players_preview(engine, q, raw, ml_ready)
     if ml_ready:
@@ -657,7 +659,7 @@ def main():
     # The radio's widget-owned key must only be updated before instantiation.
     # open_profile() records a request rather than mutating 'nav' mid-run.
     apply_requested_navigation(st.session_state)
-    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Recruitment search','Watchlists'], key='nav')
+    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Recruitment search','Visual analysis', 'Watchlists'], key='nav')
     if st.sidebar.button('Reload and verify local artifacts'):
         load_engine.clear()
         load_raw.clear()
@@ -672,13 +674,16 @@ def main():
         st.stop()
     profiles = engine.profiles()
     st.caption(NOTICE)
-    if page in ('Player explorer','Player profile','Player comparison','Recruitment search','Watchlists'):
+    if page in ('Player explorer','Player profile','Player comparison','Recruitment search','Visual analysis', 'Watchlists'):
         raw = raw_for_ui()
         if raw is None:
             st.warning('Full scouting catalogue unavailable; only indexed profiles can be selected until source artifacts are restored.')
         profiles = scouting_catalog(profiles, raw)
     if page == 'Recruitment search':
         recruitment_criteria_page(profiles, raw, open_profile, save_profile_button)
+        return
+    if page == 'Visual analysis':
+        visual_page(profiles, raw, open_profile, save_profile_button)
         return
     if page == 'Watchlists':
         watchlists_page(engine, profiles, picker, open_profile, raw_for_ui, lambda: load_position_usage(str(ROOT)), ROOT)
