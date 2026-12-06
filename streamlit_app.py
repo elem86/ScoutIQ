@@ -6,7 +6,7 @@ import streamlit as st
 from src.scoutiq_similarity import SimilarityEngine, SearchFilters, NOTICE, LATEST_SEASON
 from src.scoutiq_app_support import (age_label, season_label, profile_key, profile_label,
                                      discover, compare_profiles, display_table, league_label, feature_label,
-                                     percentile_profile, raw_values, portrait_for, comparison_names,
+                                     percentile_profile, raw_values, comparison_names,
                                      metric_direction, radar_figure, horizontal_figure)
 
 ROOT = Path(__file__).resolve().parent
@@ -41,28 +41,17 @@ def picker(profiles, prefix, title, role=None, search=True):
 
 def profile_card(row):
     with st.container(border=True):
-        pic, info = st.columns([1, 5])
-        with pic:
-            portrait = portrait_for(ROOT / 'data' / 'processed' / 'scoutiq_portraits', row.player_id)
-            if portrait:
-                try:
-                    st.image(str(portrait[0]), width=105)
-                    st.caption(portrait[1])
-                except Exception:
-                    st.caption('Portrait unavailable')
-            else:
-                import html
-                initials = ''.join(w[0] for w in str(row.player).split()[:2]).upper()
-                st.markdown('<div class="portrait-placeholder">' + html.escape(initials) + '</div>', unsafe_allow_html=True)
-        with info:
-            st.subheader(str(row.player))
-            st.caption(f'{row.profile_last_team} · {league_label(row.comp)} · {season_label(row.season_start)}')
-            st.write(f'**{row.primary_position}**')
-            st.caption(f'Archetype: {row.archetype}')
-            st.caption('Archetype describes a historical cluster, not every individual metric.')
-            a, b = st.columns(2)
-            a.metric('Minutes', f'{int(row.minutes):,}')
-            b.metric('Season-start age', age_label(row))
+        st.subheader(str(row.player))
+        st.caption(f'{row.profile_last_team} · {league_label(row.comp)} · {season_label(row.season_start)}')
+        st.write(f'**{row.primary_position}**')
+        st.caption(f'Archetype: {row.archetype}')
+        st.caption('Archetype describes a historical cluster, not every individual metric.')
+        a, b = st.columns(2)
+        a.metric('Minutes', f'{int(row.minutes):,}')
+        age, sep, status = age_label(row).partition(' (')
+        b.metric('Season-start age', age)
+        if sep:
+            b.caption(status.rstrip(')'))
         with st.expander('Profile metadata and warnings'):
             st.write(f'Player ID: {row.player_id} · Career status: {row.career_status}')
             st.caption('Cluster descriptions use historical model benchmarks; season-specific percentiles can differ. Borderline assignments warrant extra caution.')
@@ -315,7 +304,36 @@ def comparison(engine, profiles):
 
 
 def main():
-    st.markdown('''<style>.portrait-placeholder{width:100px;height:110px;border-radius:14px;background:#233d3b;color:#a7efdc;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;} [data-testid=stMetricValue]{font-weight:650;} [data-testid=stVerticalBlockBorderWrapper]{border-radius:12px;} </style>''',unsafe_allow_html=True)
+    st.markdown('''<style>
+/* ScoutIQ UI polish v1 — presentation only */
+[data-testid="stAppViewContainer"] h1 {
+    border-left: 5px solid #20bda5; padding-left: .65rem;
+}
+[data-testid="stMainBlockContainer"] h2 {
+    border-bottom: 1px solid #209e9b55; padding-bottom: .3rem;
+}
+[data-testid="stMetric"] {
+    border: 1px solid #209e9b45; border-top: 3px solid #20bda5;
+    border-radius: 10px; padding: .65rem .7rem;
+    background: linear-gradient(135deg, #20bda510, transparent 80%);
+    min-width: 0; box-sizing: border-box;
+}
+[data-testid="stColumn"]:nth-of-type(3n+2) [data-testid="stMetric"] {
+    border-top-color: #6399eb; background: linear-gradient(135deg, #6399eb15, transparent 80%);
+}
+[data-testid="stColumn"]:nth-of-type(3n) [data-testid="stMetric"] {
+    border-top-color: #d7a64b; background: linear-gradient(135deg, #d7a64b13, transparent 80%);
+}
+[data-testid="stMetricValue"] {font-weight: 650; font-size: clamp(1.15rem, 2vw, 1.8rem);}
+[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 12px;}
+[data-testid="stSidebar"] {border-right: 1px solid #209e9b44;}
+[data-testid="stSidebar"] h1 {border-left: 4px solid #20bda5; padding-left: .55rem;}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+    background: #20bda51c; border-left: 3px solid #20bda5;
+    border-radius: 5px; padding: .3rem .45rem;
+}
+[data-testid="stExpander"] details {border-color: #6399eb44;}
+</style>''', unsafe_allow_html=True)
     st.sidebar.title('⚽ ScoutIQ')
     st.sidebar.caption('Football intelligence · Local MVP v3')
     page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison'], key='nav')

@@ -273,10 +273,12 @@ def _written_assessment_story(story,row,assessment,s,heading='Written statistica
                 ([r['Metric'],number(r['Value'],3),number(r['Raw percentile'],1),number(r['Peer n'],0),number(r['Attempts'],0),number(r['Successes'],0)] for r in evidence_rows(assessment)),[195,75,63,55,60,67],s))
 
 
-def _player_story(row, totals, metrics, usage, *, ml_ready, recommendations=None, recommendation_note='', notes='', assessment=None, include_method=True):
+def _player_story(row, totals, metrics, usage, *, ml_ready, recommendations=None, recommendation_note='', notes='', assessment=None, include_method=True, include_notes=True, written_unavailable=False):
     s=_styles(); name=text(row.get('player')); story=[_p('Player scouting report',s['small']),_p(name,s['title'])]
     _profile_meta(story,row,ml_ready,s); story.append(Spacer(1,5)); story.append(_kpis(totals,s))
     _written_assessment_story(story,row,assessment,s)
+    if written_unavailable and assessment is None:
+        story.append(_p('Written assessment unavailable for this exact position; descriptive statistics remain available.',s['small']))
     _heading(story,'Recorded-position performance',s)
     if metrics.empty: story.append(_p('Exact scouting statistics are unavailable.',s['body']))
     else:
@@ -294,13 +296,54 @@ def _player_story(row, totals, metrics, usage, *, ml_ready, recommendations=None
             for r in recommendations.to_dict('records'):
                 rows.append([number(r['rank'],0),text(r.get('player')),text(r.get('profile_last_team')),league_label(r['comp']),season_label(int(r['season_start'])),number(r['minutes'],0),number(r['distance'],3)])
             story.append(_table(['Rank','Player','Last club','League','Season','Min','RMS'],rows,[34,118,111,81,61,55,55],s))
-    _notes(story,notes,s)
+    if include_notes: _notes(story,notes,s)
     if include_method: _end(story,s)
     return story
 
 
 def player_report(row, totals, metrics, usage, **kwargs):
     return _build('ScoutIQ - '+text(row.get('player')), 'Player report', _player_story(row,totals,metrics,usage,**kwargs))
+
+
+def season_player_report(reference, plan, details, *, min_minutes=1, usage_available=True, notes=''):
+    """One player's competition-season dossier; all role sections use exact keys."""
+    from src.scoutiq_season_reports import THRESHOLDS
+    if min_minutes not in THRESHOLDS:
+        raise ValueError('Unsupported position minutes threshold')
+    prefix=profile_key(reference)[:3]
+    expected={p['key'] for p in plan if p['status']=='Included'}
+    if len(expected)!=sum(p['status']=='Included' for p in plan) or expected!=set(details):
+        raise ValueError('Season export details do not match included positions')
+    for p in plan:
+        key=p['key']
+        if key is not None and (key[:3]!=prefix or key[3]!=p['role']):
+            raise ValueError('Season export contains a different profile identity')
+        if p['status']=='Included':
+            d=details[key]
+            if profile_key(d['row'])!=key or not math.isclose(float(d['row']['minutes']),p['minutes'],rel_tol=0,abs_tol=1e-6) or p['minutes']<min_minutes:
+                raise ValueError('Season export role identity or minutes mismatch')
+    s=_styles(); name=text(reference.get('player'))
+    story=[_p('Full-season player scouting report',s['small']),_p(name,s['title']),
+        _p(f'{season_label(int(reference["season_start"]))} | {league_label(prefix[0])} | ID {prefix[2]}',s['body']),
+        _p(f'{len(expected)} detailed recorded-position assessments. Minimum positional minutes: {min_minutes}. Each role has its own benchmark and statistics; no cross-position radar or combined ability score.',s['body'])]
+    _heading(story,'Season position breakdown',s)
+    if plan:
+        total=sum(p['minutes'] for p in plan)
+        rows=[[p['role'],number(p['minutes'],0),number(100*p['minutes']/total,1) if usage_available and total else '—',p['status']] for p in plan]
+        story.append(_table(['Recorded position','Minutes','Share (%)','Export status'],rows,[190,65,70,190],s))
+    else: story.append(_p('No available recorded positions.',s['body']))
+    if not usage_available:
+        story.append(_p('Season usage source unavailable; only mapped source roles are listed. Season shares and unclassified minutes cannot be verified.',s['small']))
+    story.append(_p(ROLE_NOTICE,s['small']))
+    for p in plan:
+        if p['status']!='Included': continue
+        d=details[p['key']]; story.append(PageBreak())
+        _heading(story,p['role']+' — positional assessment',s)
+        story.extend(_player_story(d['row'],d['totals'],d['metrics'],None,ml_ready=d['ready'],
+            recommendations=d.get('recommendations'),recommendation_note=d.get('recommendation_note',''),
+            assessment=d.get('assessment'),written_unavailable=d.get('written_unavailable',False),include_method=False,include_notes=False))
+    _notes(story,notes,s); _end(story,s)
+    return _build('ScoutIQ - '+name+' - season dossier','Player report',story)
 
 
 def comparison_observations(metrics_a, metrics_b, names, *, minimum_gap=15, max_findings=3):
