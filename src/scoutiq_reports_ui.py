@@ -1,5 +1,6 @@
 """Small optional export panels. Existing analytical pages work without ReportLab."""
 import streamlit as st
+from src.scoutiq_written_reports import ReportUnavailable
 
 from src.scoutiq_nine_role_app_support import (
     profile_key, position_attacking_totals, position_usage_table, compare_profiles,
@@ -17,6 +18,9 @@ def _download(prefix, build, filename, signature):
         try:
             from src.scoutiq_reports import report_filename
             data=build()
+        except ReportUnavailable as exc:
+            st.error(str(exc))
+            st.session_state.pop(state_key,None)
         except ImportError:
             st.error('PDF export requires ReportLab. Run: python -m pip install reportlab')
             st.session_state.pop(state_key,None)
@@ -32,26 +36,77 @@ def _download(prefix, build, filename, signature):
         st.caption('Prepared snapshot. Prepare again after changing notes, options or saved entries.')
 
 
-def profile_report_panel(engine,row,raw,metrics,ml_ready,usage_loader,assessment=None):
+def profile_report_panel(engine,row,raw,metrics,ml_ready,usage_loader,assessment=None,root=None):
+    from pathlib import Path
+    root=Path(__file__).resolve().parents[1] if root is None else root
+    from src.scoutiq_season_reports import THRESHOLDS, season_export_plan, require_position_assessment
+    from src.scoutiq_nine_role_app_support import resolve_display_profile, descriptive_percentiles, league_label, season_label
     with st.expander('Export player scouting report (PDF)'):
-        st.caption('Exports the exact selected recorded position and season. Local research only; do not distribute.')
+        st.caption(f'All positions refer to this competition and season: {league_label(row.comp)} · {season_label(row.season_start)}. Local research only; do not distribute.')
         scope='report_profile_'+repr(profile_key(row))
+        modes=['All recorded positions in selected season','Selected position only'] if raw is not None else ['Selected position only']
+        mode=st.radio('Report scope',modes,key=scope+'_mode')
+        all_roles=mode==modes[0] and raw is not None
+        usage=None
+        try: usage=position_usage_table(usage_loader(),row)
+        except (OSError,ValueError,ImportError): pass
+        plan=[]; profiles=None
+        min_minutes=1
+        if all_roles:
+            min_minutes=st.selectbox('Minimum minutes per position',THRESHOLDS,format_func=lambda x:'All positive-minute roles' if x==1 else f'{x} minutes',key=scope+'_min')
+            profiles=engine.profiles()
+            try: plan=season_export_plan(row,profiles,raw,usage,int(min_minutes))
+            except (ValueError,KeyError,TypeError) as exc:
+                st.warning('Cannot prepare full-season report: '+str(exc))
+            if plan:
+                st.dataframe([{'Position':p['role'],'Minutes':int(p['minutes']),'Export status':p['status']} for p in plan],hide_index=True,use_container_width=True)
+            if usage is None or usage.empty:
+                st.caption('Season usage unavailable; mapped roles only. Unclassified minutes and season shares cannot be verified.')
+            if not any(p['status']=='Included' for p in plan):
+                st.info('No detailed positions meet this threshold. Choose a lower minimum or selected-position export.'); return
+        elif raw is None:
+            st.caption('Full recorded-position data unavailable; only selected-position export is available.')
         notes=st.text_area('Scout observations for this report',key=scope+'_notes',max_chars=10000)
-        count=st.selectbox('Include similar players (same season, 900+ candidate minutes)',[0,5,10],index=1 if ml_ready else 0,disabled=not ml_ready,key=scope+'_similar')
-        include_written=st.checkbox('Include written statistical assessment',value=assessment is not None,disabled=assessment is None,key=scope+'_written')
+        can_recommend=all_roles or ml_ready
+        count=st.selectbox('Similar players per eligible position (same season, 900+ candidate minutes)',[0,5,10],index=1 if can_recommend else 0,disabled=not can_recommend,key=scope+'_similar_'+str(all_roles))
+        include_written=st.checkbox('Include written statistical assessments',value=True,key=scope+'_written_'+str(all_roles))
         selected_assessment=assessment if include_written else None
+        def recommendations_for(q,ready):
+            if not count: return None,''
+            if not ready: return None,'No validated similarity model for this exact position; descriptive scouting only.'
+            result=profile_recommendations(engine,q,ml_ready=True,min_minutes=900,top_k=int(count))
+            return result.recommendations, f'{result.returned_count} recommendations from {result.eligible_count} eligible unique players; same role and season, all covered competitions, 900+ minutes, known ended careers excluded. Smaller RMS means closer statistical style.'
         def build():
-            from src.scoutiq_reports import player_report
-            usage=None
-            try: usage=position_usage_table(usage_loader(),row)
+            from src.scoutiq_reports import player_report, season_player_report
+            from src.scoutiq_written_reports_ui import assessment_for_profile
+            def written_for(q):
+                return require_position_assessment(q,lambda r: assessment_for_profile(root,r)) if include_written else None
+            if not all_roles:
+                written=written_for(row)
+                recs,message=recommendations_for(row,ml_ready)
+                return player_report(row,position_attacking_totals(raw,row),metrics,usage,ml_ready=ml_ready,recommendations=recs,recommendation_note=message,notes=notes,assessment=written)
+            details={}
+            for p in plan:
+                if p['status']!='Included': continue
+                key=p['key']; q,ready=resolve_display_profile(engine,profiles,raw,key)
+                table,_=descriptive_percentiles(q,raw)
+                written=written_for(q)
+                recs,message=recommendations_for(q,ready)
+                details[key]=dict(row=q,ready=ready,totals=position_attacking_totals(raw,q),metrics=table,assessment=written,written_unavailable=bool(include_written and written is None),recommendations=recs,recommendation_note=message)
+            return season_player_report(row,plan,details,min_minutes=int(min_minutes),usage_available=usage is not None and not usage.empty,notes=notes)
+        # Include scope, threshold, exact role plan and local catalogue version in the snapshot key.
+        catalogue_stamp=None
+        if root is not None and include_written:
+            try:
+                from src.scoutiq_written_reports import latest_catalogue
+                path=latest_catalogue(root); stat=path.stat(); catalogue_stamp=(str(path),stat.st_size,stat.st_mtime_ns)
+                from src.scoutiq_written_reports_ui import _source_stamp
+                catalogue_stamp=(catalogue_stamp,_source_stamp(root))
             except (OSError,ValueError,ImportError): pass
-            recs=None; message=''
-            if count and ml_ready:
-                result=profile_recommendations(engine,row,ml_ready=True,min_minutes=900,top_k=int(count))
-                recs=result.recommendations
-                message=f'{result.returned_count} recommendations from {result.eligible_count} eligible unique players; same role and season, all covered competitions, 900+ minutes, known ended careers excluded. Smaller RMS means closer statistical style.'
-            return player_report(row,position_attacking_totals(raw,row),metrics,usage,ml_ready=ml_ready,recommendations=recs,recommendation_note=message,notes=notes,assessment=selected_assessment)
-        _download('profile_pdf',build,'Player_'+str(row.player)+'_'+str(row.player_id)+'_'+str(row.comp)+'_'+str(row.season)+'_'+str(row.primary_position), (profile_key(row),notes,count,metrics.to_json(),position_attacking_totals(raw,row),selected_assessment.fingerprint if selected_assessment else None))
+        base='Player_'+str(row.player)+'_'+str(row.player_id)+'_'+str(row.comp)+'_'+str(row.season)
+        suffix='_All_positions_min_'+str(min_minutes) if all_roles else '_'+str(row.primary_position)
+        signature=(profile_key(row),mode,min_minutes,plan,notes,count,include_written,metrics.to_json(),position_attacking_totals(raw,row),usage.to_json() if usage is not None else None,selected_assessment.fingerprint if selected_assessment else None,catalogue_stamp)
+        _download('profile_pdf',build,base+suffix,signature)
 
 
 def comparison_report_panel(engine,a,b,raw,metrics_a,metrics_b,ready_a,ready_b,root=None):

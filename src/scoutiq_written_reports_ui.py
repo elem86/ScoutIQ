@@ -8,23 +8,20 @@ from src.scoutiq_nine_role_app_support import profile_key
 
 
 def _source_stamp(root):
-    from src.scoutiq_report_batch import RELEASE_SUBDIR
-    root=Path(root); data=root/'data/processed'; src=Path(__file__).parent
-    paths=[data/RELEASE_SUBDIR/'nine_role_release_index.parquet',data/RELEASE_SUBDIR/'nine_role_release_feature_registry.csv',
-           data/'scoutiq_ml/multi_position_features/observed_position_features.parquet',
-           data/'scoutiq_ml/wide_position_consolidation_experiment/wing_experiment_merged_features.parquet']
-    paths += [src/p for p in ('scoutiq_report_batch.py','scoutiq_criteria_search.py','scoutiq_nine_role_app_support.py','scoutiq_app_support.py')]
-    return tuple((str(p),p.stat().st_size,p.stat().st_mtime_ns) for p in paths)
+    from src.scoutiq_report_source_verification import signature_paths
+    return tuple((str(p),p.stat().st_size,p.stat().st_mtime_ns) for p in signature_paths(root))
 
 @st.cache_data(show_spinner='Verifying written-report source signature…')
-def _signature(root,stamp):
-    from src.scoutiq_report_batch import source_signature
-    return source_signature(root)
+def _signature_candidates(root,stamp):
+    from src.scoutiq_report_source_verification import signature_candidates
+    return signature_candidates(root)
 
 
 def assessment_for_profile(root,row):
+    from src.scoutiq_report_source_verification import verified_signature
     path=latest_catalogue(root)
-    return load_assessment(path,profile_key(row),row['minutes'],_signature(str(root),_source_stamp(root)))
+    signature=verified_signature(path,_signature_candidates(str(root),_source_stamp(root)))
+    return load_assessment(path,profile_key(row),row['minutes'],signature)
 
 
 def written_report_panel(root,row):

@@ -8,6 +8,7 @@ from src.scoutiq_nine_role_navigation import (
     selector_key_for_profile, request_profile, role_selected, apply_requested_navigation,
 )
 from src.scoutiq_similarity import NOTICE, LATEST_SEASON
+from src.scoutiq_similarity_weights import weighted_search, normalized_weights
 from src.scoutiq_watchlist_navigation import request_save, request_comparison, COMPARE_PAIR
 from src.scoutiq_profile_recommendations import (
     FULL_REFERENCE, profile_search_filters, profile_recommendations, request_full_search,
@@ -20,7 +21,7 @@ from src.scoutiq_watchlists import find_profile
 from src.scoutiq_nine_role_app_support import (
     age_label, season_label, profile_key, profile_label, discover, compare_profiles,
     display_table, league_label, feature_label, percentile_profile, raw_values,
-    portrait_for, comparison_names, metric_direction, radar_figure, horizontal_figure,
+    comparison_names, metric_direction, radar_figure, horizontal_figure,
     role_options, resolve_display_profile, exact_position_record, load_position_raw, load_usage, position_usage_table, usage_total,
     position_attacking_totals, descriptive_percentiles, scouting_catalog, sample_label, shared_radar_tables,
 )
@@ -67,34 +68,25 @@ def format_output_total(value, *, integer=False):
 
 def profile_card(row):
     with st.container(border=True):
-        pic, info = st.columns([1, 5])
-        with pic:
-            portrait = portrait_for(ROOT / 'data' / 'processed' / 'scoutiq_portraits', row.player_id)
-            if portrait:
-                try:
-                    st.image(str(portrait[0]), width=105)
-                    st.caption(portrait[1])
-                except Exception:
-                    st.caption('Portrait unavailable')
-            else:
-                import html
-                initials = ''.join(w[0] for w in str(row.player).split()[:2]).upper()
-                st.markdown('<div class="portrait-placeholder">' + html.escape(initials) + '</div>', unsafe_allow_html=True)
-        with info:
-            st.subheader(str(row.player))
-            st.caption(f'{row.profile_last_team} · {league_label(row.comp)} · {season_label(row.season_start)}')
-            st.write(f'**Recorded position: {row.primary_position}**')
-            st.caption(f'Archetype: {row.archetype}')
-            if str(row.archetype).startswith('Not assigned'):
-                st.caption('This position has recorded statistics but no validated similarity-model cluster assignment.')
-            else:
-                st.caption('Archetype describes a historical cluster, not every individual metric. Winger similarity uses 11 features; Winger archetypes use a separately selected eight-feature clustering model.')
-            a, b = st.columns(2)
-            a.metric('Minutes', f'{int(row.minutes):,}')
-            a.caption(f'{sample_label(row.minutes)} sample')
-            if row.minutes < 450:
-                a.caption('Limited exposure — interpret rates cautiously.')
-            b.metric('Season-start age', age_label(row))
+        st.subheader(str(row.player))
+        st.caption(f'{row.profile_last_team} · {league_label(row.comp)} · {season_label(row.season_start)}')
+        st.write(f'**Recorded position: {row.primary_position}**')
+        st.caption(f'Archetype: {row.archetype}')
+        if str(row.archetype).startswith('Not assigned'):
+            st.caption('This position has recorded statistics but no validated similarity-model cluster assignment.')
+        else:
+            st.caption('Archetype describes a historical cluster, not every individual metric.')
+            if str(row.primary_position) == 'Winger':
+                st.caption('Winger similarity uses 11 features; Winger archetypes use a separately selected eight-feature clustering model.')
+        a, b = st.columns(2)
+        a.metric('Minutes', f'{int(row.minutes):,}')
+        a.caption(f'{sample_label(row.minutes)} sample')
+        if row.minutes < 450:
+            a.caption('Limited exposure — interpret rates cautiously.')
+        age, sep, status = age_label(row).partition(' (')
+        b.metric('Season-start age', age)
+        if sep:
+            b.caption(status.rstrip(')'))
         # Always show attacking output for this exact recorded position,
         # including roles whose similarity model deliberately excludes xG.
         totals = position_attacking_totals(raw_for_ui(), row)
@@ -409,7 +401,7 @@ def explorer(engine, profiles):
 
 def recruitment(engine, profiles):
     st.title('Similar players')
-    st.write('Choose a specific recorded-position profile, then configure recruitment filters. Rankings use equal-weight RMS distance within that same position. Winger retrieval uses 11 features.')
+    st.write('Choose a specific recorded-position profile, then configure recruitment filters. The default uses equal-weight RMS distance within that same position; optional custom weights prioritize closeness in selected features. Winger retrieval uses 11 features.')
     key = st.session_state.get(FULL_REFERENCE)
     if key is not None:
         if st.button('Choose another reference player', key='clear_profile_similarity_reference'):
@@ -449,7 +441,32 @@ def recruitment(engine, profiles):
         st.caption('Candidate seasons extend beyond the reference season. This is a retrospective comparison, not an as-of forecast.')
     if not exclude:
         st.warning('Known ended careers may appear. Current availability is not verified.')
-    result = engine.search(*key, cfg)
+    mode = st.radio('Similarity weighting', ['Default — equal weights', 'Custom feature weights'], key='similarity_weight_mode', horizontal=True)
+    custom = mode == 'Custom feature weights'
+    if custom:
+        cols = engine.features(q.primary_position)
+        scope = 'similarity_weights_' + q.primary_position
+        keys = {c: scope + '_' + c for c in cols}
+        def reset_weights():
+            for widget_key in keys.values():
+                st.session_state[widget_key] = 5
+        with st.expander('Custom similarity weights', expanded=True):
+            st.caption('Importance 0–10: higher means a gap matters more; zero ignores that feature. Weights are normalized. This ranks closeness, not higher performance.')
+            st.button('Reset to equal weights', key=scope+'_reset', on_click=reset_weights)
+            weights = {}
+            layout = st.columns(2)
+            for i, c in enumerate(cols):
+                weights[c] = layout[i % 2].slider(feature_label(c.removeprefix('z__')), 0, 10, 5, key=keys[c])
+            if not any(weights.values()):
+                st.warning('Select at least one feature with positive importance.')
+                return
+            w = normalized_weights(cols, weights)
+            show_table(pd.DataFrame({'Feature':[feature_label(c.removeprefix('z__')) for c in cols],
+                                     'Importance':list(weights.values()), 'Normalized weight (%)':(100*w).round(1)}))
+        st.caption('Exploratory weighted RMS on the verified standardized features. The default validated model, archetypes, written reports and PDF exports are unchanged. Distances from different weight settings are not directly comparable.')
+        result = weighted_search(engine, *key, cfg, weights=weights)
+    else:
+        result = engine.search(*key, cfg)
     a,b = st.columns(2)
     a.metric('Eligible unique candidates', result.eligible_count)
     b.metric('Returned recommendations', result.returned_count)
@@ -459,7 +476,10 @@ def recruitment(engine, profiles):
         st.info('No eligible candidates. Change recruitment filters to try again.'); return
     hits = result.recommendations
     detailed = display_table(hits)
-    main_cols = ['Rank','Player','Last observed club','Competition','Season','Minutes','Season-start age','RMS distance']
+    distance_label = 'Weighted RMS distance' if custom else 'RMS distance'
+    if custom:
+        detailed = detailed.rename(columns={'RMS distance':distance_label, 'Largest gaps':'Largest distance drivers'})
+    main_cols = ['Rank','Player','Last observed club','Competition','Season','Minutes','Season-start age',distance_label]
     show_table(detailed[[c for c in main_cols if c in detailed]])
     with st.expander('Full recommendation details — archetypes, warnings and feature gaps'):
         show_table(detailed)
@@ -500,23 +520,30 @@ def recruitment(engine, profiles):
     e = result.explanations.loc[result.explanations['rank'].eq(rank)].copy()
     e['feature'] = e['feature'].map(feature_label)
     e['Share of squared distance (%)'] = (e.distance_contribution * 100).round(2)
-    closest = e.sort_values('absolute_z_gap',kind='stable').head(3)
-    largest = e.sort_values('absolute_z_gap',ascending=False,kind='stable').head(3)
+    active = e.loc[e.normalized_weight.gt(0)] if custom else e
+    closest = active.sort_values('absolute_z_gap',kind='stable').head(3)
+    largest = active.sort_values('weighted_squared_gap' if custom else 'absolute_z_gap',ascending=False,kind='stable').head(3)
     a,b = st.columns(2)
     with a:
         st.markdown('**Closest statistical features**')
         for row in closest.itertuples(): st.write(f'{row.feature} · gap {row.absolute_z_gap:.3f}')
     with b:
-        st.markdown('**Largest statistical differences**')
+        st.markdown('**Largest weighted distance drivers**' if custom else '**Largest statistical differences**')
         for row in largest.itertuples(): st.write(f'{row.feature} · gap {row.absolute_z_gap:.3f}')
     st.markdown('**Contribution to squared distance**')
     contributions = e.sort_values('Share of squared distance (%)',ascending=False,kind='stable')
     st.plotly_chart(horizontal_figure(contributions.feature,[('Distance contribution',contributions['Share of squared distance (%)'])],
                     axis_title='Share of squared distance (%)',percentile=True),width='stretch')
     st.caption('Distance contributions describe squared statistical gaps, not causal importance. Exact matches have zero contribution. Smaller feature gaps indicate closer values, not necessarily stronger performance.')
+    if custom:
+        st.caption('Contribution = normalized weight × squared standardized gap / total weighted squared gap. Zero-weight features remain visible for context but contribute nothing.')
     with st.expander('Advanced statistics — standardized feature comparison'):
         st.plotly_chart(horizontal_figure(e.feature,[(names[0],e.reference_z),(names[1],e.candidate_z)],axis_title='Standardized value (z)'),width='stretch')
-        show_table(e[['feature','reference_z','candidate_z','absolute_z_gap','Share of squared distance (%)']].round(3).rename(columns={'feature':'Feature','reference_z':names[0]+' z','candidate_z':names[1]+' z','absolute_z_gap':'Absolute gap'}))
+        detail_cols = ['feature','reference_z','candidate_z','absolute_z_gap','Share of squared distance (%)']
+        if custom:
+            e['Normalized weight (%)'] = e.normalized_weight * 100
+            detail_cols += ['Normalized weight (%)','weighted_squared_gap']
+        show_table(e[detail_cols].round(3).rename(columns={'feature':'Feature','reference_z':names[0]+' z','candidate_z':names[1]+' z','absolute_z_gap':'Absolute gap','weighted_squared_gap':'Weighted squared gap'}))
 
 
 def comparison(engine, profiles):
@@ -595,9 +622,38 @@ def comparison(engine, profiles):
 
 
 def main():
-    st.markdown('''<style>.portrait-placeholder{width:100px;height:110px;border-radius:14px;background:#233d3b;color:#a7efdc;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;} [data-testid=stMetricValue]{font-weight:650;} [data-testid=stVerticalBlockBorderWrapper]{border-radius:12px;} </style>''',unsafe_allow_html=True)
+    st.markdown('''<style>
+/* ScoutIQ UI polish v1 — presentation only */
+[data-testid="stAppViewContainer"] h1 {
+    border-left: 5px solid #20bda5; padding-left: .65rem;
+}
+[data-testid="stMainBlockContainer"] h2 {
+    border-bottom: 1px solid #209e9b55; padding-bottom: .3rem;
+}
+[data-testid="stMetric"] {
+    border: 1px solid #209e9b45; border-top: 3px solid #20bda5;
+    border-radius: 10px; padding: .65rem .7rem;
+    background: linear-gradient(135deg, #20bda510, transparent 80%);
+    min-width: 0; box-sizing: border-box;
+}
+[data-testid="stColumn"]:nth-of-type(3n+2) [data-testid="stMetric"] {
+    border-top-color: #6399eb; background: linear-gradient(135deg, #6399eb15, transparent 80%);
+}
+[data-testid="stColumn"]:nth-of-type(3n) [data-testid="stMetric"] {
+    border-top-color: #d7a64b; background: linear-gradient(135deg, #d7a64b13, transparent 80%);
+}
+[data-testid="stMetricValue"] {font-weight: 650; font-size: clamp(1.15rem, 2vw, 1.8rem);}
+[data-testid="stVerticalBlockBorderWrapper"] {border-radius: 12px;}
+[data-testid="stSidebar"] {border-right: 1px solid #209e9b44;}
+[data-testid="stSidebar"] h1 {border-left: 4px solid #20bda5; padding-left: .55rem;}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {
+    background: #20bda51c; border-left: 3px solid #20bda5;
+    border-radius: 5px; padding: .3rem .45rem;
+}
+[data-testid="stExpander"] details {border-color: #6399eb44;}
+</style>''', unsafe_allow_html=True)
     st.sidebar.title('⚽ ScoutIQ')
-    st.sidebar.caption('Football intelligence · v4.4.1 Written scouting reports')
+    st.sidebar.caption('Football intelligence · v4.5.3 Custom similarity weights')
     # The radio's widget-owned key must only be updated before instantiation.
     # open_profile() records a request rather than mutating 'nav' mid-run.
     apply_requested_navigation(st.session_state)
