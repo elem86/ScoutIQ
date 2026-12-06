@@ -29,6 +29,8 @@ class WatchlistRefreshTests(unittest.TestCase):
             for i, name in [(1, 'Midfield'), (2, 'Other')]]
         self.store.entries.side_effect = lambda i: list(self.rows[i])
         self.ui.WatchlistStore = lambda: self.store
+        # PDF widgets are separately tested; isolate count/navigation checks.
+        self.ui.shortlist_report_panel = MagicMock()
         self.profiles = pd.DataFrame([
             {'comp': 'ita', 'season': '2526', 'season_start': 2025,
              'player_id': pid, 'position_group_observed': 'Central midfielder',
@@ -56,7 +58,7 @@ class WatchlistRefreshTests(unittest.TestCase):
         return self.st.session_state[kwargs['key']]
 
     def render(self):
-        self.ui.watchlists_page(None, self.profiles, self.picker, MagicMock())
+        self.ui.watchlists_page(None, self.profiles, self.picker, MagicMock(), MagicMock(), MagicMock(), Path.cwd())
 
     def assert_count(self, n):
         self.st.caption.assert_any_call(f'{n} saved profiles in this watchlist')

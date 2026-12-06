@@ -1,6 +1,7 @@
 """Watchlist page, deliberately isolated from core scouting and ML calculations."""
 import pandas as pd
 import streamlit as st
+from src.scoutiq_reports_ui import shortlist_report_panel
 from src.scoutiq_watchlists import WatchlistStore, PRIORITIES, STATUSES, entry_key, compare_pair, find_profile
 from src.scoutiq_watchlist_navigation import PENDING_SAVE, request_comparison
 from src.scoutiq_nine_role_app_support import profile_key, profile_label, season_label, league_label
@@ -21,7 +22,7 @@ def flash(message):
     st.rerun()
 
 
-def watchlists_page(engine, profiles, picker, open_profile):
+def watchlists_page(engine, profiles, picker, open_profile, raw_loader, usage_loader, root):
     st.title('Recruitment watchlists')
     st.caption('Local single-user workspace. Save exact competition, season, player and recorded position; notes and priorities persist in PostgreSQL. No ML eligibility requirement.')
     store = WatchlistStore()
@@ -110,6 +111,7 @@ def watchlists_page(engine, profiles, picker, open_profile):
     except Exception as exc:
         report_error(exc); return
     st.subheader(f"{active['name']} — {len(entries)} saved profiles")
+    shortlist_report_panel(active,entries,engine,raw_loader,usage_loader,root)
     if not entries:
         st.info('No saved players yet. Add one from this page, Player Explorer, Player Profile or Similar Players.'); return
     table = pd.DataFrame([{'Player':e['player_name'],'Club at save':e['last_team'],'Competition':league_label(e['comp']),
