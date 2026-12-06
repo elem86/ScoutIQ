@@ -13,6 +13,8 @@ from src.scoutiq_profile_recommendations import (
     FULL_REFERENCE, profile_search_filters, profile_recommendations, request_full_search,
 )
 from src.scoutiq_watchlists_ui import watchlists_page
+from src.scoutiq_reports_ui import profile_report_panel, comparison_report_panel
+from src.scoutiq_written_reports_ui import written_report_panel
 from src.scoutiq_criteria_ui import recruitment_criteria_page
 from src.scoutiq_watchlists import find_profile
 from src.scoutiq_nine_role_app_support import (
@@ -33,7 +35,11 @@ def load_engine(root):
 
 
 def show_table(frame):
-    st.dataframe(frame, hide_index=True, width="stretch")
+    # Presentation only: keep full precision for calculations and PDF generation.
+    columns = {c: st.column_config.NumberColumn(format="%.1f")
+               for c in frame.columns if "percentile" in str(c).lower()
+               and pd.api.types.is_numeric_dtype(frame[c])}
+    st.dataframe(frame, hide_index=True, width="stretch", column_config=columns)
 
 
 def picker(profiles, prefix, title, role=None, search=True, min_minutes=1):
@@ -302,6 +308,8 @@ def full_profile(engine, profiles):
             st.info('Fewer than three comparable features are available; showing the individual statistics without a radar.')
         show_table(scouting[['Feature','Source feature value','Percentile','Benchmark n','Interpretation']].round(3))
         st.caption('Percentiles describe relative volume or efficiency, not talent or role suitability. Higher is not always better (for example, errors). These scouting metrics do not modify similarity rankings.')
+    assessment=written_report_panel(ROOT,q)
+    profile_report_panel(engine,q,raw,scouting,ml_ready,lambda: load_position_usage(str(ROOT)),assessment=assessment)
     similar_players_preview(engine, q, raw, ml_ready)
     if ml_ready:
         with st.expander(f'Advanced · Similarity-model feature radar · {q.primary_position}'):
@@ -551,6 +559,7 @@ def comparison(engine, profiles):
     scout1,n1=descriptive_percentiles(q1,raw)
     scout2,n2=descriptive_percentiles(q2,raw)
     names=comparison_names(q1,q2)
+    comparison_report_panel(engine,q1,q2,raw,scout1,scout2,ready1,ready2,root=ROOT)
     if not scout1.empty and not scout2.empty:
         # Preserve every feature in the table; plot only axes with two finite percentiles.
         t1=scout1.set_index('Feature ID'); t2=scout2.set_index('Feature ID').reindex(t1.index)
@@ -588,7 +597,7 @@ def comparison(engine, profiles):
 def main():
     st.markdown('''<style>.portrait-placeholder{width:100px;height:110px;border-radius:14px;background:#233d3b;color:#a7efdc;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700;} [data-testid=stMetricValue]{font-weight:650;} [data-testid=stVerticalBlockBorderWrapper]{border-radius:12px;} </style>''',unsafe_allow_html=True)
     st.sidebar.title('⚽ ScoutIQ')
-    st.sidebar.caption('Football intelligence · v4.3.1 Profile recommendations')
+    st.sidebar.caption('Football intelligence · v4.4.1 Written scouting reports')
     # The radio's widget-owned key must only be updated before instantiation.
     # open_profile() records a request rather than mutating 'nav' mid-run.
     apply_requested_navigation(st.session_state)
@@ -616,7 +625,7 @@ def main():
         recruitment_criteria_page(profiles, raw, open_profile, save_profile_button)
         return
     if page == 'Watchlists':
-        watchlists_page(engine, profiles, picker, open_profile)
+        watchlists_page(engine, profiles, picker, open_profile, raw_for_ui, lambda: load_position_usage(str(ROOT)), ROOT)
         return
     {'Overview':overview,'Player explorer':explorer,'Player profile':full_profile,'Similar players':recruitment,'Player comparison':comparison}[page](engine, profiles)
 
