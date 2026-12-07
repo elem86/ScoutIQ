@@ -13,4 +13,6 @@ def request_save(state, key):
 
 def request_comparison(state, a, b):
     state[COMPARE_PAIR] = compare_pair(a,b)
+    state['_scoutiq_pair_compare_requested'] = True
+    state.pop('_scoutiq_group_compare_request', None)
     state[REQUEST_KEY] = 'Player comparison'
