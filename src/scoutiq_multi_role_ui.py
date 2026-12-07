@@ -81,6 +81,8 @@ def multi_role_page(profiles, raw, open_profile, save_profile_button, metric_nam
         table[metric_name(m)]=results[m].round(3); table[metric_name(m)+' · percentile']=results['pct__'+m].round(1)
     st.dataframe(table,hide_index=True,width='stretch')
     st.caption('Fit is a descriptive score for your preferences, not player ability or a similarity distance. Within-position scores compare relative standing, not equal absolute output.')
+    from src.scoutiq_shadow_quick_add_ui import batch_add_button
+    batch_add_button(results, 'multi_role_recruitment')
     lookup={profile_key(r):profile_label(r) for _,r in results.iterrows()}
     key=st.selectbox('Inspect or shortlist a result',list(lookup),index=None,format_func=lookup.__getitem__,key=ctx+'_result')
     if key is not None:

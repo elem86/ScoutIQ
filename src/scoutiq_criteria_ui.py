@@ -108,6 +108,8 @@ def recruitment_criteria_page(profiles, raw, open_profile, save_profile_button):
         table[metric_name(m)+' · percentile']=results['pct__'+m].round(1)
     st.dataframe(table,hide_index=True,width='stretch')
     st.caption('Low-minute rates can be volatile. Percentiles are numeric ranks, not ability grades. Recruitment results may include profiles without an ML archetype.')
+    from src.scoutiq_shadow_quick_add_ui import batch_add_button
+    batch_add_button(results, 'single_role_recruitment')
     lookup={profile_key(r):profile_label(r) for _,r in results.iterrows()}
     chosen=st.selectbox('Inspect or shortlist a result',list(lookup),format_func=lookup.__getitem__,key='criteria_result',index=None,placeholder='Choose a player')
     if chosen is not None:

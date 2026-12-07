@@ -21,6 +21,7 @@ from src.scoutiq_overview_launcher import overview_launcher
 from src.scoutiq_visual_ui import visual_page, extended_profile_panel
 from src.scoutiq_pca_maps_ui import pca_page
 from src.scoutiq_team_profiles_ui import team_page, clear_team_cache
+from src.scoutiq_shadow_squads_ui import shadow_page
 from src.scoutiq_history_ui import historical_profile_panel
 from src.scoutiq_match_ui import match_profile_panel
 from src.scoutiq_watchlists import find_profile
@@ -207,6 +208,9 @@ def percentile_caption(row, n):
 
 def save_profile_button(row, key, label='Add to watchlist'):
     st.button(label, on_click=request_save, args=(st.session_state, profile_key(row)), key=key)
+    if st.session_state.get('nav') != 'Shadow squads':
+        from src.scoutiq_shadow_quick_add_ui import quick_add_button
+        quick_add_button(row, key)
 
 
 def similar_players_preview(engine, q, raw, ml_ready):
@@ -230,6 +234,8 @@ def similar_players_preview(engine, q, raw, ml_ready):
         if hits.empty:
             st.info('No eligible similar players in this season. Adjust the minimum minutes or open the full search for more filters.')
             return
+        from src.scoutiq_shadow_quick_add_ui import batch_add_button
+        batch_add_button(hits, scope+'_shadow_results')
         table = display_table(hits)
         cols = ['Rank','Player','Last observed club','Competition','Season','Minutes','Season-start age','RMS distance','Archetype']
         show_table(table[[c for c in cols if c in table]])
@@ -502,6 +508,8 @@ def recruitment(engine, profiles):
     if result.recommendations.empty:
         st.info('No eligible candidates. Change recruitment filters to try again.'); return
     hits = result.recommendations
+    from src.scoutiq_shadow_quick_add_ui import batch_add_button
+    batch_add_button(hits, 'similar_players_results')
     detailed = display_table(hits)
     distance_label = 'Weighted RMS distance' if custom else 'RMS distance'
     if custom:
@@ -688,7 +696,7 @@ def main():
     # The radio's widget-owned key must only be updated before instantiation.
     # open_profile() records a request rather than mutating 'nav' mid-run.
     apply_requested_navigation(st.session_state)
-    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Recruitment search','Visual analysis', 'PCA player maps', 'Team statistical profiles', 'Watchlists'], key='nav')
+    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Recruitment search','Visual analysis', 'PCA player maps', 'Team statistical profiles', 'Shadow squads', 'Watchlists'], key='nav')
     if st.sidebar.button('Reload and verify local artifacts'):
         load_engine.clear()
         load_raw.clear()
@@ -704,13 +712,16 @@ def main():
         st.stop()
     profiles = engine.profiles()
     st.caption(NOTICE)
-    if page in ('Player explorer','Player profile','Player comparison','Recruitment search','Visual analysis', 'Watchlists'):
+    if page in ('Player explorer','Player profile','Player comparison','Recruitment search','Visual analysis', 'Shadow squads', 'Watchlists'):
         raw = raw_for_ui()
         if raw is None:
             st.warning('Full scouting catalogue unavailable; only indexed profiles can be selected until source artifacts are restored.')
         profiles = scouting_catalog(profiles, raw)
     if page == 'Recruitment search':
         recruitment_criteria_page(profiles, raw, open_profile, save_profile_button)
+        return
+    if page == 'Shadow squads':
+        shadow_page(profiles, ROOT, picker, open_profile, save_profile_button)
         return
     if page == 'Team statistical profiles':
         team_page(engine, ROOT, open_profile, save_profile_button)
