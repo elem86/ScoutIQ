@@ -3,6 +3,9 @@ import streamlit as st
 from src.scoutiq_criteria_search import METRICS, Criterion, available_metrics
 from src.scoutiq_weighted_search import search_profiles
 from src.scoutiq_recruitment_weights import Preference
+from src.scoutiq_recruitment_templates import capture_settings
+from src.scoutiq_recruitment_templates_ui import template_panel, save_panel
+from src.scoutiq_multi_role_ui import multi_role_page
 from src.scoutiq_nine_role_app_support import profile_key, profile_label, feature_label, league_label, season_label, age_label, sample_label
 from src.scoutiq_nine_role_similarity import ROLE
 
@@ -19,6 +22,11 @@ def recruitment_criteria_page(profiles, raw, open_profile, save_profile_button):
     st.caption('Discover players by statistical performance, without choosing a reference player. All recorded positions are eligible for descriptive scouting.')
     if raw is None or profiles.empty:
         st.warning('Full recorded-position data is unavailable. Restore local feature artifacts to use this page.'); return
+    scope=st.radio('Position scope',['Single position','Multiple positions'],horizontal=True,key='recruitment_position_scope')
+    if scope=='Multiple positions':
+        multi_role_page(profiles,raw,open_profile,save_profile_button,metric_name)
+        return
+    saved_search_rows=template_panel(profiles,raw)
     a,b,c=st.columns(3)
     role=a.selectbox('Position',sorted(profiles[ROLE].unique()),key='criteria_role')
     years=sorted(profiles.loc[profiles[ROLE].eq(role),'season_start'].unique(),reverse=True)
@@ -75,6 +83,9 @@ def recruitment_criteria_page(profiles, raw, open_profile, save_profile_button):
     st.caption('Percentiles: same position and season, all five covered leagues, 900+ positional minutes; at least 10 finite peers per metric. Candidate age, league and minute filters do not change this benchmark. Midrank ties can change how many players qualify; missing values never qualify for a requirement.')
     if fit: st.caption('Mean directional percentile is an equal-weight descriptive ranking of your requirements, not a validated ability score or similarity distance.')
     if any(METRICS[c.metric][0]=='season totals' for c in criteria) or any(METRICS[p.metric][0]=='season totals' for p in preferences) or METRICS[metric][0]=='season totals': st.caption('Totals favor players with more minutes. Use per-90 rates to compare different playing-time samples.')
+    if saved_search_rows is not None:
+        settings=capture_settings(role=role,season=season,leagues=leagues,min_minutes=mins,max_age=max_age,exclude_ended=exclude,distinct_players=distinct,top_k=top,mode=mode,criteria=criteria,preferences=preferences,metric=metric,direction=direction,rank_by_fit=fit)
+        save_panel(settings,saved_search_rows)
     results, audit=search_profiles(raw,profiles,role=role,season=season,metric=metric,direction=direction,criteria=criteria,leagues=leagues,min_minutes=mins,max_age=max_age,exclude_ended=exclude,distinct_players=distinct,top_k=top,rank_by_fit=fit,preferences=preferences)
     a,b,c=st.columns(3)
     a.metric('Candidate profiles',f"{audit['candidates']:,}")
