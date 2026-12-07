@@ -17,6 +17,7 @@ from src.scoutiq_watchlists_ui import watchlists_page
 from src.scoutiq_reports_ui import profile_report_panel, comparison_report_panel
 from src.scoutiq_written_reports_ui import written_report_panel
 from src.scoutiq_criteria_ui import recruitment_criteria_page
+from src.scoutiq_overview_launcher import overview_launcher
 from src.scoutiq_visual_ui import visual_page, extended_profile_panel
 from src.scoutiq_history_ui import historical_profile_panel
 from src.scoutiq_match_ui import match_profile_panel
@@ -347,6 +348,7 @@ def on_position_selected(selector_key):
 
 def overview(engine, profiles):
     st.title('Recruitment overview')
+    overview_launcher()
     st.write('Explore nine recorded positional groups, including consolidated Wingers, and discover statistically similar players. A player can have multiple position-specific profiles in the same season.')
     a, b, c, d = st.columns(4)
     a.metric('Historical profiles', f'{engine.profile_count:,}')
