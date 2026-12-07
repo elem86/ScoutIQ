@@ -19,6 +19,7 @@ from src.scoutiq_written_reports_ui import written_report_panel
 from src.scoutiq_criteria_ui import recruitment_criteria_page
 from src.scoutiq_overview_launcher import overview_launcher
 from src.scoutiq_visual_ui import visual_page, extended_profile_panel
+from src.scoutiq_pca_maps_ui import pca_page
 from src.scoutiq_history_ui import historical_profile_panel
 from src.scoutiq_match_ui import match_profile_panel
 from src.scoutiq_watchlists import find_profile
@@ -673,7 +674,7 @@ def main():
     # The radio's widget-owned key must only be updated before instantiation.
     # open_profile() records a request rather than mutating 'nav' mid-run.
     apply_requested_navigation(st.session_state)
-    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Recruitment search','Visual analysis', 'Watchlists'], key='nav')
+    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Recruitment search','Visual analysis', 'PCA player maps', 'Watchlists'], key='nav')
     if st.sidebar.button('Reload and verify local artifacts'):
         load_engine.clear()
         load_raw.clear()
@@ -695,6 +696,9 @@ def main():
         profiles = scouting_catalog(profiles, raw)
     if page == 'Recruitment search':
         recruitment_criteria_page(profiles, raw, open_profile, save_profile_button)
+        return
+    if page == 'PCA player maps':
+        pca_page(engine, ROOT, open_profile, save_profile_button)
         return
     if page == 'Visual analysis':
         visual_page(profiles, raw, open_profile, save_profile_button)
