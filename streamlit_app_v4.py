@@ -18,6 +18,8 @@ from src.scoutiq_reports_ui import profile_report_panel, comparison_report_panel
 from src.scoutiq_written_reports_ui import written_report_panel
 from src.scoutiq_criteria_ui import recruitment_criteria_page
 from src.scoutiq_visual_ui import visual_page, extended_profile_panel
+from src.scoutiq_history_ui import historical_profile_panel
+from src.scoutiq_match_ui import match_profile_panel
 from src.scoutiq_watchlists import find_profile
 from src.scoutiq_nine_role_app_support import (
     age_label, season_label, profile_key, profile_label, discover, compare_profiles,
@@ -284,6 +286,8 @@ def full_profile(engine, profiles):
     profile_card(q)
     save_profile_button(q, "full_profile_watchlist")
     show_recorded_position_usage(q)
+    historical_profile_panel(q, raw, profiles, lambda: load_position_usage(str(ROOT)), open_profile)
+    match_profile_panel(q, ROOT, lambda: load_position_usage(str(ROOT)))
     # Editorial scouting view: intentionally differs by recorded position.
     # This is NOT the similarity feature space or its distance calculation.
     st.subheader(f'{q.primary_position} — scouting performance')
