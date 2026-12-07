@@ -112,6 +112,10 @@ def extended_profile_panel(row,raw,profiles):
         style=st.radio('Chart style',['Radar','Pizza'],horizontal=True,key=f'extended_chart_style_{k}')
         if len(chosen)<3: st.info('Select at least three metrics.'); return
         t=table.set_index('Feature ID').loc[chosen].reset_index()
-        fig=radar_figure([t],[str(row.player)]) if style=='Radar' else pizza_figure(t)
-        fig.update_layout(title=f'{row.player} · {role} · {season}',title_font_size=14)
-        plot(fig,f'extended_plot_{k}')
+        if style=='Pizza':
+            from src.scoutiq_pizza_ui import render_pizzas
+            render_pizzas([t],[f'{row.player} · {role} · {season}'],key=f'extended_plot_{k}',columns=1)
+        else:
+            fig=radar_figure([t],[str(row.player)])
+            fig.update_layout(title=f'{row.player} · {role} · {season}',title_font_size=14)
+            plot(fig,f'extended_plot_{k}')

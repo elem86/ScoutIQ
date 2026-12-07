@@ -20,6 +20,7 @@ from src.scoutiq_criteria_ui import recruitment_criteria_page
 from src.scoutiq_overview_launcher import overview_launcher
 from src.scoutiq_visual_ui import visual_page, extended_profile_panel
 from src.scoutiq_pca_maps_ui import pca_page
+from src.scoutiq_team_profiles_ui import team_page, clear_team_cache
 from src.scoutiq_history_ui import historical_profile_panel
 from src.scoutiq_match_ui import match_profile_panel
 from src.scoutiq_watchlists import find_profile
@@ -163,7 +164,15 @@ def show_recorded_position_usage(row):
 
 
 
-def radar(tables, names, *, key=None):
+def radar(tables, names, *, key=None, style=None):
+    from src.scoutiq_pizza_ui import chart_style, render_pizzas
+    if key is None:
+        raise ValueError('A stable chart key is required')
+    if style is None:
+        style = chart_style(key)
+    if style == 'Pizza':
+        render_pizzas(tables, names, key=key)
+        return
     fig = radar_figure(tables, names)
     if not fig.data:
         st.info('No benchmark cohort available for this selection.'); return
@@ -175,6 +184,19 @@ def percentile_bars(tables, names):
         st.info('No benchmark cohort available for this selection.'); return
     st.plotly_chart(horizontal_figure(tables[0].Feature, [(n,t.Percentile) for n,t in zip(names,tables)],
                     axis_title='Numeric percentile (0–100)', percentile=True), width='stretch')
+
+
+def radar_and_bars(tables, names, *, key):
+    from src.scoutiq_pizza_ui import chart_style, render_pizzas
+    style = chart_style(key)
+    if style == 'Pizza':
+        render_pizzas(tables, names, key=key)
+        with st.expander('Percentile bar chart'):
+            percentile_bars(tables, names)
+    else:
+        left, right = st.columns(2)
+        with left: radar(tables, names, key=key, style='Radar')
+        with right: percentile_bars(tables, names)
 
 
 def percentile_caption(row, n):
@@ -300,9 +322,7 @@ def full_profile(engine, profiles):
         st.caption(f'Descriptive statistics recorded as {q.primary_position} only. Compared with {n_scout:,} recorded profiles in the same position and season (at least 900 minutes; ML eligibility not required). Each metric requires at least 10 finite peer values; missing values remain missing.')
         plot_scouting = scouting.dropna(subset=['Percentile'])
         if len(plot_scouting)>=3:
-            a, b = st.columns([1,1])
-            with a: radar([plot_scouting],[str(q.player)])
-            with b: percentile_bars([plot_scouting],[str(q.player)])
+            radar_and_bars([plot_scouting],[str(q.player)], key='profile_scouting_chart')
         else:
             st.info('Fewer than three comparable features are available; showing the individual statistics without a radar.')
         show_table(scouting[['Feature','Source feature value','Percentile','Benchmark n','Interpretation']].round(3))
@@ -315,9 +335,7 @@ def full_profile(engine, profiles):
         with st.expander(f'Advanced · Similarity-model feature radar · {q.primary_position}'):
             table, n = percentile_profile(engine,q)
             percentile_caption(q,n)
-            a,b = st.columns([1,1])
-            with a: radar([table],[str(q.player)])
-            with b: percentile_bars([table],[str(q.player)])
+            radar_and_bars([table],[str(q.player)], key='profile_model_chart')
             table['Source feature value'] = raw_values(raw,q,table['Feature ID'])
             table['Percentile'] = table['Percentile'].round(1)
             table['Interpretation'] = table['Feature ID'].map(metric_direction)
@@ -601,9 +619,7 @@ def _pair_comparison(engine, profiles):
         t1=scout1.set_index('Feature ID'); t2=scout2.set_index('Feature ID').reindex(t1.index)
         shared=t1.Percentile.notna() & t2.Percentile.notna()
         if shared.sum()>=3:
-            l,r=st.columns(2)
-            with l: radar([t1.loc[shared].reset_index(),t2.loc[shared].reset_index()],names)
-            with r: percentile_bars([t1.loc[shared].reset_index(),t2.loc[shared].reset_index()],names)
+            radar_and_bars([t1.loc[shared].reset_index(),t2.loc[shared].reset_index()],names, key='pair_scouting_chart')
         else:
             st.caption('Fewer than three shared benchmarked metrics; the descriptive table remains available.')
         out=pd.DataFrame({'Feature':t1.Feature,
@@ -621,9 +637,7 @@ def _pair_comparison(engine, profiles):
             st.metric('RMS distance (same position)',f'{rms:.4f}')
             t1,n1=percentile_profile(engine,q1);t2,n2=percentile_profile(engine,q2)
             percentile_caption(q1,n1);percentile_caption(q2,n2)
-            l,r=st.columns(2)
-            with l: radar([t1,t2],names)
-            with r: percentile_bars([t1,t2],names)
+            radar_and_bars([t1,t2],names, key='pair_model_chart')
             table.Feature=table.Feature.map(feature_label)
             show_table(table.rename(columns={'Reference z':names[0]+' z','Comparison z':names[1]+' z'}).round(3))
     else:
@@ -674,11 +688,12 @@ def main():
     # The radio's widget-owned key must only be updated before instantiation.
     # open_profile() records a request rather than mutating 'nav' mid-run.
     apply_requested_navigation(st.session_state)
-    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Recruitment search','Visual analysis', 'PCA player maps', 'Watchlists'], key='nav')
+    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Recruitment search','Visual analysis', 'PCA player maps', 'Team statistical profiles', 'Watchlists'], key='nav')
     if st.sidebar.button('Reload and verify local artifacts'):
         load_engine.clear()
         load_raw.clear()
         load_position_usage.clear()
+        clear_team_cache()
     st.sidebar.warning('Local research only. Source rights unresolved. Do not deploy or publish player-level data.')
     try:
         engine = load_engine(str(ROOT))
@@ -696,6 +711,9 @@ def main():
         profiles = scouting_catalog(profiles, raw)
     if page == 'Recruitment search':
         recruitment_criteria_page(profiles, raw, open_profile, save_profile_button)
+        return
+    if page == 'Team statistical profiles':
+        team_page(engine, ROOT, open_profile, save_profile_button)
         return
     if page == 'PCA player maps':
         pca_page(engine, ROOT, open_profile, save_profile_button)

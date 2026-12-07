@@ -78,9 +78,13 @@ def group_page(engine, profiles, *, picker, raw_loader, profile_card, save_profi
     chosen = aligned_metrics(tables, selected)
     shared = shared_tables(chosen)
     if shared and len(shared[0])>=3:
-        st.subheader('Shared percentile radar')
-        fig = group_radar(shared,names)
-        st.plotly_chart(fig,width='stretch',key='group_radar')
+        st.subheader('Shared percentile charts')
+        from src.scoutiq_pizza_ui import chart_style, render_pizzas
+        if chart_style('group_radar') == 'Pizza':
+            render_pizzas(shared,names,key='group_radar')
+        else:
+            fig = group_radar(shared,names)
+            st.plotly_chart(fig,width='stretch',key='group_radar')
     else:
         st.caption('Radar requires at least three finite shared metric axes across all selected profiles.')
     if shared and len(shared[0]):
