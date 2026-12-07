@@ -130,6 +130,8 @@ def watchlists_page(engine, profiles, picker, open_profile, raw_loader, usage_lo
         st.warning('Saved profile no longer exists in the current local artefacts. Its snapshot and notes are retained; profile navigation is unavailable.')
     else:
         st.button('Open player profile',on_click=open_profile,args=(k,),key='wl_open_profile')
+        from src.scoutiq_shadow_quick_add_ui import quick_add_button
+        quick_add_button(row, 'watchlist_inspected_profile')
     with st.form(f'wl_edit_{list_id}_{entry_id}'):
         a,b=st.columns(2)
         priority=a.selectbox('Recruitment priority',PRIORITIES,index=PRIORITIES.index(entry['priority']))
