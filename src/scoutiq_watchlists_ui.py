@@ -159,3 +159,12 @@ def watchlists_page(engine, profiles, picker, open_profile, raw_loader, usage_lo
     other = next(e for e in entries if e['id']==other_id)
     pair=compare_pair(k,entry_key(other))
     st.button('Open player comparison',on_click=request_comparison,args=(st.session_state,*pair),key='wl_compare')
+    from src.scoutiq_advanced_comparison import request_group_comparison
+    st.markdown('**Advanced comparison (up to five profiles)**')
+    group_ids = st.multiselect('Add up to four same-position saved profiles', list(same_role),
+                              format_func=same_role.__getitem__, max_selections=4,
+                              key=f'wl_group_{entry_id}')
+    group = [k] + [entry_key(e) for eid in group_ids for e in entries if e['id']==eid]
+    st.button('Open advanced comparison', disabled=len(group)<2,
+              on_click=request_group_comparison, args=(st.session_state, group),
+              key=f'wl_group_compare_{entry_id}')

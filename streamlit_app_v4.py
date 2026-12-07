@@ -554,7 +554,7 @@ def recruitment(engine, profiles):
         show_table(e[detail_cols].round(3).rename(columns={'feature':'Feature','reference_z':names[0]+' z','candidate_z':names[1]+' z','absolute_z_gap':'Absolute gap','weighted_squared_gap':'Weighted squared gap'}))
 
 
-def comparison(engine, profiles):
+def _pair_comparison(engine, profiles):
     st.title('Player comparison')
     st.caption('Compare any recorded profiles in the same position, including different seasons or limited-minute samples. ML eligibility is not required.')
     pair = st.session_state.get(COMPARE_PAIR)
@@ -627,6 +627,14 @@ def comparison(engine, profiles):
             show_table(table.rename(columns={'Reference z':names[0]+' z','Comparison z':names[1]+' z'}).round(3))
     else:
         st.caption('Similarity distance and model radar are unavailable because one or both profiles lack ML eligibility. This does not restrict the scouting comparison.')
+
+
+def comparison(engine, profiles):
+    from src.scoutiq_advanced_comparison_ui import comparison_mode
+    return comparison_mode(engine, profiles, _pair_comparison, picker=picker,
+                           raw_loader=raw_for_ui, profile_card=profile_card,
+                           save_profile_button=save_profile_button,
+                           show_table=show_table, root=ROOT)
 
 
 def main():
