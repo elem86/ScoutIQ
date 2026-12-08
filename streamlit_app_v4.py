@@ -17,6 +17,7 @@ from src.scoutiq_watchlists_ui import watchlists_page
 from src.scoutiq_reports_ui import profile_report_panel, comparison_report_panel
 from src.scoutiq_written_reports_ui import written_report_panel
 from src.scoutiq_criteria_ui import recruitment_criteria_page
+from src.scoutiq_recruitment_assistant_ui import assistant_page
 from src.scoutiq_overview_launcher import overview_launcher
 from src.scoutiq_visual_ui import visual_page, extended_profile_panel
 from src.scoutiq_pca_maps_ui import pca_page
@@ -696,10 +697,11 @@ def main():
     # The radio's widget-owned key must only be updated before instantiation.
     # open_profile() records a request rather than mutating 'nav' mid-run.
     apply_requested_navigation(st.session_state)
-    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Recruitment search','Visual analysis', 'PCA player maps', 'Team statistical profiles', 'Shadow squads', 'Watchlists'], key='nav')
+    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Recruitment search','Natural-language recruitment','Visual analysis', 'PCA player maps', 'Team statistical profiles', 'Shadow squads', 'Watchlists'], key='nav')
     if st.sidebar.button('Reload and verify local artifacts'):
         load_engine.clear()
         load_raw.clear()
+        st.session_state.pop('nlrecruit_results', None)
         load_position_usage.clear()
         clear_team_cache()
     st.sidebar.warning('Local research only. Source rights unresolved. Do not deploy or publish player-level data.')
@@ -712,11 +714,14 @@ def main():
         st.stop()
     profiles = engine.profiles()
     st.caption(NOTICE)
-    if page in ('Player explorer','Player profile','Player comparison','Recruitment search','Visual analysis', 'Shadow squads', 'Watchlists'):
+    if page in ('Player explorer','Player profile','Player comparison','Recruitment search','Natural-language recruitment','Visual analysis', 'Shadow squads', 'Watchlists'):
         raw = raw_for_ui()
         if raw is None:
             st.warning('Full scouting catalogue unavailable; only indexed profiles can be selected until source artifacts are restored.')
         profiles = scouting_catalog(profiles, raw)
+    if page == 'Natural-language recruitment':
+        assistant_page(profiles, raw, open_profile, save_profile_button)
+        return
     if page == 'Recruitment search':
         recruitment_criteria_page(profiles, raw, open_profile, save_profile_button)
         return
