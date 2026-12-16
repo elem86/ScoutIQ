@@ -25,6 +25,8 @@ from src.scoutiq_team_profiles_ui import team_page, clear_team_cache
 from src.scoutiq_shadow_squads_ui import shadow_page
 from src.scoutiq_history_ui import historical_profile_panel
 from src.scoutiq_match_ui import match_profile_panel
+from src.scoutiq_positions_played_ui import positions_played_panel
+from src.scoutiq_navigation_ui import sidebar_navigation
 from src.scoutiq_watchlists import find_profile
 from src.scoutiq_nine_role_app_support import (
     age_label, season_label, profile_key, profile_label, discover, compare_profiles,
@@ -79,11 +81,11 @@ def profile_card(row):
         st.subheader(str(row.player))
         st.caption(f'{row.profile_last_team} · {league_label(row.comp)} · {season_label(row.season_start)}')
         st.write(f'**Recorded position: {row.primary_position}**')
-        st.caption(f'Archetype: {row.archetype}')
+        st.caption(f'Playing style: {row.archetype}')
         if str(row.archetype).startswith('Not assigned'):
-            st.caption('This position has recorded statistics but no validated similarity-model cluster assignment.')
+            st.caption('Performance statistics are available, but no playing-style group has been assigned.')
         else:
-            st.caption('Archetype describes a historical cluster, not every individual metric.')
+            st.caption('Playing style describes a statistical group, not every part of the player’s game.')
             if str(row.primary_position) == 'Winger':
                 st.caption('Winger similarity uses 11 features; Winger archetypes use a separately selected eight-feature clustering model.')
         a, b = st.columns(2)
@@ -105,15 +107,15 @@ def profile_card(row):
         ga.metric('G+A', format_output_total(totals['goals'] + totals['assists'] if totals['goals'] is not None and totals['assists'] is not None else None, integer=True))
         xg.metric('xG', format_output_total(totals['xg']))
         xa.metric('xA', format_output_total(totals['xa']))
-        with st.expander('Profile metadata and warnings'):
+        with st.expander('Data & profile notes'):
             st.write(f'Player ID: {row.player_id} · Career status: {row.career_status}')
             if not str(row.archetype).startswith('Not assigned'):
                 st.caption('Cluster descriptions use historical model benchmarks; season-specific percentiles can differ. Borderline assignments warrant extra caution.')
             st.caption(f'Assignment warning: {row.assignment_warning} · Role shift warning: {row.role_shift_warning} · Birth-date status: {row.birth_date_status}')
             if bool(row.get('archetype_review_required', False)):
-                st.caption('Archetype label has not been validated with independent film review.')
+                st.caption('Playing style has not been independently checked against match footage.')
             if pd.notna(row.get('season_primary_position_original')):
-                st.caption(f'Season primary recorded position before taxonomy consolidation: {row.season_primary_position_original}')
+                st.caption(f'Original main position that season: {row.season_primary_position_original}')
 
 
 @st.cache_data(show_spinner=False)
@@ -132,37 +134,13 @@ def raw_for_ui():
     try:
         return load_raw(str(ROOT))
     except (OSError, ValueError, ImportError) as exc:
-        st.caption('Exact position-level feature values unavailable; standardized percentiles remain available.')
+        st.caption('Original position statistics are unavailable; model comparisons are still available.')
         st.caption(f'Optional feature-source diagnostic: {type(exc).__name__}: {exc}')
         return None
 
 
 def show_recorded_position_usage(row):
-    try:
-        source = load_position_usage(str(ROOT))
-        usage = position_usage_table(source, row)
-    except (OSError, ValueError, ImportError) as exc:
-        st.caption(f'Recorded position-minute breakdown unavailable: {type(exc).__name__}: {exc}')
-        return
-    if usage.empty:
-        st.caption('No recorded position usage available for this season.')
-        return
-    st.subheader('Recorded positions in this season')
-    a,b=st.columns([3,1])
-    with a:
-        fig=px.bar(usage.sort_values('Minutes'),x='Minutes',y='Position',orientation='h',
-                   text='Share (%)',color_discrete_sequence=['#35D5AD'])
-        fig.update_traces(texttemplate='%{text:.1f}%', textposition='outside',cliponaxis=False)
-        fig.update_layout(template='plotly_dark',height=max(220,65*len(usage)+90),
-                          margin=dict(l=5,r=45,t=10,b=30),
-                          paper_bgcolor='rgba(0,0,0,0)',plot_bgcolor='rgba(0,0,0,0)')
-        st.plotly_chart(fig,width='stretch')
-    with b:
-        st.metric('All recorded minutes',f'{usage_total(usage):,}')
-        st.caption('Includes unclassified substitute minutes; not restricted to ML-eligible roles.')
-    st.caption('One recorded role is attributed per match appearance. This does not resolve in-match tactical position switches.')
-    with st.expander('All position-minute values'):
-        show_table(usage)
+    positions_played_panel(row, ROOT, lambda: load_position_usage(str(ROOT)))
 
 
 
@@ -177,13 +155,13 @@ def radar(tables, names, *, key=None, style=None):
         return
     fig = radar_figure(tables, names)
     if not fig.data:
-        st.info('No benchmark cohort available for this selection.'); return
+        st.info('Not enough comparable players for this selection.'); return
     st.plotly_chart(fig, width='stretch', key=key)
 
 
 def percentile_bars(tables, names):
     if not any(t.Percentile.notna().any() for t in tables):
-        st.info('No benchmark cohort available for this selection.'); return
+        st.info('Not enough comparable players for this selection.'); return
     st.plotly_chart(horizontal_figure(tables[0].Feature, [(n,t.Percentile) for n,t in zip(names,tables)],
                     axis_title='Numeric percentile (0–100)', percentile=True), width='stretch')
 
@@ -218,11 +196,11 @@ def similar_players_preview(engine, q, raw, ml_ready):
     """Show actual same-role recommendations without leaving the player profile."""
     with st.expander(f'Similar players · {q.primary_position}', expanded=True):
         if not ml_ready:
-            st.info('This recorded position has no ML-ready reference profile. You can still inspect its statistics and compare it with other recorded players using Player comparison.')
+            st.info('Similar-player search is not available for this position. You can still compare the player under Compare players.')
             return
         key = profile_key(q)
         scope = 'profile_sim_' + repr(key)
-        st.caption(f'{season_label(q.season_start)} · Same recorded position · All covered competitions. Known ended careers are excluded. Smaller RMS distance means closer statistical style, not better ability.')
+        st.caption(f'{season_label(q.season_start)} · Same position · All covered leagues. Known retired players excluded. A closer match means a more similar statistical style, not a better player.')
         a, b = st.columns(2)
         mins = a.selectbox('Candidate minimum minutes', [450, 900, 1800], index=1, key=scope+'_mins')
         top = b.selectbox('Number of similar players', [5, 10, 20], index=1, key=scope+'_top')
@@ -267,7 +245,7 @@ def similar_players_preview(engine, q, raw, ml_ready):
                 st.caption('Scouting benchmark unavailable; showing similarity-model feature percentiles instead.')
                 radar([a, b], names, key=scope+'_model_radar')
             else:
-                st.caption('Fewer than three shared percentiles are available. Rankings and profile links remain available.')
+                st.caption('Not enough shared statistics for a chart. Rankings and player links are still available.')
 
 
 def full_profile(engine, profiles):
@@ -288,7 +266,7 @@ def full_profile(engine, profiles):
         return
     alternatives = role_options(engine.profiles(), q, raw)
     if len(alternatives)>1:
-        st.caption('Choose any recorded position, including roles with fewer than 450 minutes or incomplete ML features.')
+        st.caption('Choose a position the player has played.')
         ml_keys = set(profile_key(r) for _,r in profiles.loc[
             profiles.ml_ready
             &
@@ -305,61 +283,67 @@ def full_profile(engine, profiles):
         selector_key = selector_key_for_profile(key)
         if st.session_state.get(selector_key) != key:
             st.session_state[selector_key] = key
-        st.selectbox('Switch recorded position', alternatives,
+        st.selectbox('Switch playing position', alternatives,
                      format_func=labels.__getitem__, key=selector_key,
                      on_change=on_position_selected, args=(selector_key,))
-        st.caption('Changing position updates the recorded-role statistics immediately. Unclassified substitute minutes remain in the season breakdown below.')
+        st.caption('Changing position updates the performance statistics. The pitch shows all recorded roles for its selected period.')
     if not ml_ready:
         if float(q.minutes)<450:
-            st.warning(f'{q.primary_position}: only {int(q.minutes):,} recorded minutes. Descriptive totals and exploratory percentiles are available, but this role is below the 450-minute ML candidate threshold. No similarity ranking or archetype is assigned.')
+            st.warning(f'{q.primary_position}: only {int(q.minutes):,} recorded minutes. Performance statistics are available, but at least 450 minutes are needed for the similarity model. No playing style or similar-player ranking is assigned.')
         else:
-            st.warning(f'{q.primary_position}: {int(q.minutes):,} recorded minutes, but this role is absent from the complete-case ML index. Descriptive statistics are available; model benchmarks and similarity rankings are not assigned to this player-position profile.')
+            st.warning(f'{q.primary_position}: {int(q.minutes):,} recorded minutes, but there is not enough complete data for the similarity model. Performance statistics are still available.')
     profile_card(q)
     save_profile_button(q, "full_profile_watchlist")
     show_recorded_position_usage(q)
-    historical_profile_panel(q, raw, profiles, lambda: load_position_usage(str(ROOT)), open_profile)
-    match_profile_panel(q, ROOT, lambda: load_position_usage(str(ROOT)))
-    # Editorial scouting view: intentionally differs by recorded position.
-    # This is NOT the similarity feature space or its distance calculation.
-    st.subheader(f'{q.primary_position} — scouting performance')
-    scouting, n_scout = descriptive_percentiles(q, raw)
-    if scouting.empty:
-        st.info('Exact position-level statistics or a suitable same-role benchmark are unavailable for this selection.')
-    else:
-        st.caption(f'Descriptive statistics recorded as {q.primary_position} only. Compared with {n_scout:,} recorded profiles in the same position and season (at least 900 minutes; ML eligibility not required). Each metric requires at least 10 finite peer values; missing values remain missing.')
-        plot_scouting = scouting.dropna(subset=['Percentile'])
-        if len(plot_scouting)>=3:
-            radar_and_bars([plot_scouting],[str(q.player)], key='profile_scouting_chart')
+    profile_sections = st.tabs(['Performance', 'Career & matches', 'Scouting report', 'Similar players', 'Model details'])
+    with profile_sections[0]:
+        # Editorial scouting view: intentionally differs by recorded position.
+        # This is NOT the similarity feature space or its distance calculation.
+        st.subheader(f'{q.primary_position} — scouting performance')
+        scouting, n_scout = descriptive_percentiles(q, raw)
+        if scouting.empty:
+            st.info('Not enough comparable statistics for this position.')
         else:
-            st.info('Fewer than three comparable features are available; showing the individual statistics without a radar.')
-        show_table(scouting[['Feature','Source feature value','Percentile','Benchmark n','Interpretation']].round(3))
-        st.caption('Percentiles describe relative volume or efficiency, not talent or role suitability. Higher is not always better (for example, errors). These scouting metrics do not modify similarity rankings.')
-    assessment=written_report_panel(ROOT,q)
-    extended_profile_panel(q, raw, profiles)
-    profile_report_panel(engine,q,raw,scouting,ml_ready,lambda: load_position_usage(str(ROOT)),assessment=assessment)
-    similar_players_preview(engine, q, raw, ml_ready)
-    if ml_ready:
-        with st.expander(f'Advanced · Similarity-model feature radar · {q.primary_position}'):
-            table, n = percentile_profile(engine,q)
-            percentile_caption(q,n)
-            radar_and_bars([table],[str(q.player)], key='profile_model_chart')
-            table['Source feature value'] = raw_values(raw,q,table['Feature ID'])
-            table['Percentile'] = table['Percentile'].round(1)
-            table['Interpretation'] = table['Feature ID'].map(metric_direction)
-            show_table(table[['Feature','Source feature value','Percentile','Interpretation']].round(3))
-            with st.expander('Advanced standardized model features'):
-                show_table(table[['Feature','Standardized value']].round(3))
-            st.caption('These are only the features used in the position-specific similarity calculation. The broader scouting radar above deliberately includes additional statistics such as xG where available.')
-    else:
-        st.caption('Similarity-model radar is not available for this recorded position because it has no complete-case ML profile. The scouting statistics above use exact recorded-role observations.')
-    st.subheader('Observed career history')
-    history = discover(profiles.loc[profiles.player_id.eq(q.player_id)], min_minutes=1)
-    show_table(display_table(history))
-    options = {profile_key(r): profile_label(r) for _,r in history.iterrows()}
-    chosen = st.selectbox('Open another recorded historical profile', list(options), index=list(options).index(key) if key in options else None,
-                          format_func=options.__getitem__, key=f'history_{key[0]}_{key[1]}_{key[2]}')
-    if chosen is not None and chosen != key:
-        st.button('Open selected historical profile', on_click=open_profile, args=(chosen,), key='history_open')
+            st.caption(f'As {q.primary_position}: compared with {n_scout:,} same-position players in that season across the covered leagues (900+ minutes). Each statistic needs at least 10 valid peers; unavailable values stay blank.')
+            plot_scouting = scouting.dropna(subset=['Percentile'])
+            if len(plot_scouting)>=3:
+                radar_and_bars([plot_scouting],[str(q.player)], key='profile_scouting_chart')
+            else:
+                st.info('Not enough comparable statistics for a radar. The table is still available.')
+            show_table(scouting[['Feature','Source feature value','Percentile','Benchmark n','Interpretation']].round(3))
+            st.caption('Percentiles show how the player compares with peers. Higher is not always better, especially for errors.')
+        extended_profile_panel(q, raw, profiles)
+    with profile_sections[1]:
+        historical_profile_panel(q, raw, profiles, lambda: load_position_usage(str(ROOT)), open_profile)
+        match_profile_panel(q, ROOT, lambda: load_position_usage(str(ROOT)))
+        st.subheader('Player career history')
+        history = discover(profiles.loc[profiles.player_id.eq(q.player_id)], min_minutes=1)
+        show_table(display_table(history))
+        options = {profile_key(r): profile_label(r) for _,r in history.iterrows()}
+        chosen = st.selectbox('Open another season or position', list(options), index=list(options).index(key) if key in options else None,
+                              format_func=options.__getitem__, key=f'history_{key[0]}_{key[1]}_{key[2]}')
+        if chosen is not None and chosen != key:
+            st.button('Open selected historical profile', on_click=open_profile, args=(chosen,), key='history_open')
+    with profile_sections[2]:
+        assessment=written_report_panel(ROOT,q)
+        profile_report_panel(engine,q,raw,scouting,ml_ready,lambda: load_position_usage(str(ROOT)),assessment=assessment)
+    with profile_sections[3]:
+        similar_players_preview(engine, q, raw, ml_ready)
+    with profile_sections[4]:
+        if ml_ready:
+            with st.expander(f'Similarity model radar · {q.primary_position}'):
+                table, n = percentile_profile(engine,q)
+                percentile_caption(q,n)
+                radar_and_bars([table],[str(q.player)], key='profile_model_chart')
+                table['Source feature value'] = raw_values(raw,q,table['Feature ID'])
+                table['Percentile'] = table['Percentile'].round(1)
+                table['Interpretation'] = table['Feature ID'].map(metric_direction)
+                show_table(table[['Feature','Source feature value','Percentile','Interpretation']].round(3))
+                with st.expander('Advanced standardized model features'):
+                    show_table(table[['Feature','Standardized value']].round(3))
+                st.caption('These are only the features used in the position-specific similarity calculation. The broader scouting radar above deliberately includes additional statistics such as xG where available.')
+        else:
+            st.caption('The similarity model is unavailable for this position. Recorded performance statistics are still available.')
 
 
 def open_profile(key):
@@ -373,7 +357,7 @@ def on_position_selected(selector_key):
 
 
 def overview(engine, profiles):
-    st.title('Recruitment overview')
+    st.title('ScoutIQ overview')
     overview_launcher()
     st.write('Explore nine recorded positional groups, including consolidated Wingers, and discover statistically similar players. A player can have multiple position-specific profiles in the same season.')
     a, b, c, d = st.columns(4)
@@ -397,11 +381,11 @@ def overview(engine, profiles):
         st.plotly_chart(fig,width='stretch')
     st.subheader('Methodology')
     st.markdown('RMS distance uses equally weighted standardized features within each position. The new Winger retrieval uses **11** features, while its two descriptive archetypes come from the separately selected **eight-feature** clustering model. Smaller distance means a closer statistical profile, not a stronger player. Distances are not comparable across positions.')
-    st.caption('Nine-role release candidate validated locally in Notebook 20. Technical parity is not recruitment accuracy. Structured independent football/film review remains deferred; source rights remain unresolved.')
+    st.caption('Nine positional models tested locally. Independent video scouting validation is deferred; source rights remain unresolved.')
 
 
 def explorer(engine, profiles):
-    st.title('Player explorer')
+    st.title('Find a player')
     name = st.text_input('Search player name', key='explorer_name')
     a,b,c = st.columns(3)
     roles = a.multiselect('Position', list(engine.roles))
@@ -410,7 +394,7 @@ def explorer(engine, profiles):
     mins = st.number_input('Minimum recorded minutes', min_value=1, value=1, step=50, key='explorer_min_minutes')
     p = discover(profiles, name, roles or None, seasons or None, leagues or None, int(mins))
     st.write(f'**{len(p):,} matching historical profiles** — {p.player_id.nunique():,} distinct players')
-    st.caption('Explorer includes historical and ended careers. One player may have multiple position profiles in one season. Winger includes former wide-midfielder roles; full-backs and wing-backs remain separate. This is not an eligibility shortlist.')
+    st.caption('Explore current and historical players. A player can appear in more than one position per season. This is not a list of currently available players.')
     if p.empty:
         st.info('No profiles match the selected filters.'); return
     show_table(display_table(p.head(200)))
@@ -422,15 +406,15 @@ def explorer(engine, profiles):
         profile_card(q)
         st.button('Open full profile', on_click=open_profile, args=(key,), key='explorer_open')
         save_profile_button(q, 'explorer_watchlist')
-        st.caption('Open the full player profile for percentiles, radar and career history.')
+        st.caption('Open the player profile for performance charts and career history.')
         if ml_ready:
             with st.expander('Advanced statistics — standardized positional features'):
                 vals = pd.DataFrame({'Feature':[feature_label(x) for x in engine.features(q.primary_position)],
                                  'Standardized value':[float(q[x]) for x in engine.features(q.primary_position)]})
                 show_table(vals.round(3))
-                st.caption('Standardized values are not percentiles or ability grades.')
+                st.caption('Technical model values are not player ratings.')
         else:
-            st.caption('Descriptive profile only; similarity-model features are not assigned.')
+            st.caption('Performance statistics only; no similarity model is available.')
 
 
 def recruitment(engine, profiles):
@@ -472,9 +456,9 @@ def recruitment(engine, profiles):
                         max_age=int(max_age) if age_on else None, allow_uncertain=bool(age_on and uncertain),
                         leagues=tuple(leagues) if leagues else None, exclude_ended=exclude, top_k=int(top))
     if end > q.season_start:
-        st.caption('Candidate seasons extend beyond the reference season. This is a retrospective comparison, not an as-of forecast.')
+        st.caption('Some candidates played in later seasons than the reference. This compares past performances, not a prediction.')
     if not exclude:
-        st.warning('Known ended careers may appear. Current availability is not verified.')
+        st.warning('Retired players may appear. Current availability is not verified.')
     mode = st.radio('Similarity weighting', ['Default — equal weights', 'Custom feature weights'], key='similarity_weight_mode', horizontal=True)
     custom = mode == 'Custom feature weights'
     if custom:
@@ -484,20 +468,20 @@ def recruitment(engine, profiles):
         def reset_weights():
             for widget_key in keys.values():
                 st.session_state[widget_key] = 5
-        with st.expander('Custom similarity weights', expanded=True):
-            st.caption('Importance 0–10: higher means a gap matters more; zero ignores that feature. Weights are normalized. This ranks closeness, not higher performance.')
+        with st.expander('Choose what matters', expanded=True):
+            st.caption('Choose how important each statistic is (0–10). Zero ignores it. This finds similar players, not necessarily better players.')
             st.button('Reset to equal weights', key=scope+'_reset', on_click=reset_weights)
             weights = {}
             layout = st.columns(2)
             for i, c in enumerate(cols):
                 weights[c] = layout[i % 2].slider(feature_label(c.removeprefix('z__')), 0, 10, 5, key=keys[c])
             if not any(weights.values()):
-                st.warning('Select at least one feature with positive importance.')
+                st.warning('Give at least one statistic a weight above zero.')
                 return
             w = normalized_weights(cols, weights)
             show_table(pd.DataFrame({'Feature':[feature_label(c.removeprefix('z__')) for c in cols],
                                      'Importance':list(weights.values()), 'Normalized weight (%)':(100*w).round(1)}))
-        st.caption('Exploratory weighted RMS on the verified standardized features. The default validated model, archetypes, written reports and PDF exports are unchanged. Distances from different weight settings are not directly comparable.')
+        st.caption('These custom weights affect this search only. Similarity scores from different weight settings cannot be directly compared.')
         result = weighted_search(engine, *key, cfg, weights=weights)
     else:
         result = engine.search(*key, cfg)
@@ -517,11 +501,11 @@ def recruitment(engine, profiles):
         detailed = detailed.rename(columns={'RMS distance':distance_label, 'Largest gaps':'Largest distance drivers'})
     main_cols = ['Rank','Player','Last observed club','Competition','Season','Minutes','Season-start age',distance_label]
     show_table(detailed[[c for c in main_cols if c in detailed]])
-    with st.expander('Full recommendation details — archetypes, warnings and feature gaps'):
+    with st.expander('Detailed recommendation evidence'):
         show_table(detailed)
     st.subheader('Why are they similar?')
     opts = {profile_key(r): f"#{int(r['rank'])} · {profile_label(r)}" for _,r in hits.iterrows()}
-    selected = st.selectbox('Inspect recommendation', list(opts), format_func=opts.__getitem__, key='search_candidate')
+    selected = st.selectbox('View recommended player', list(opts), format_func=opts.__getitem__, key='search_candidate')
     candidate = engine.reference(*selected)
     left,right = st.columns(2)
     with left: profile_card(q)
@@ -529,7 +513,7 @@ def recruitment(engine, profiles):
     st.button('Open full profile', on_click=open_profile, args=(selected,), key='candidate_open')
     save_profile_button(candidate, 'search_candidate_watchlist', 'Save recommendation to watchlist')
     names = comparison_names(q, candidate)
-    st.subheader('Reference vs. recommendation — radar comparison')
+    st.subheader('How the players compare')
     scouting_tab, model_tab = st.tabs(['Scouting performance', 'Similarity-model features'])
     raw = raw_for_ui()
     with scouting_tab:
@@ -539,7 +523,7 @@ def recruitment(engine, profiles):
         if len(a) >= 3:
             radar([a, b], names, key='recruitment_scouting_radar')
         else:
-            st.info('Fewer than three shared scouting percentiles are available. Try the similarity-model features tab for a model-based comparison.')
+            st.info('Not enough shared statistics for a performance chart. Try the model comparison tab.')
         st.caption(f'{q.primary_position} · Each player is benchmarked against recorded profiles in their own season (900+ minutes; all covered competitions; {n1:,} and {n2:,} profiles). At least 10 finite peers per metric. Missing axes are omitted, never set to zero. Higher is not always better.')
     with model_tab:
         t1, n1 = percentile_profile(engine, q)
@@ -548,7 +532,7 @@ def recruitment(engine, profiles):
         if len(a) >= 3:
             radar([a, b], names, key='recruitment_model_radar')
         else:
-            st.info('Fewer than three shared model percentiles are available for these seasons.')
+            st.info('Not enough shared model statistics for these seasons.')
         percentile_caption(q, n1)
         percentile_caption(candidate, n2)
         st.caption('This view uses the selected role’s similarity features (11 for Wingers). Percentile shapes are descriptive; the ranking is calculated from standardized feature distances, not from these percentile shapes.')
@@ -570,7 +554,7 @@ def recruitment(engine, profiles):
     contributions = e.sort_values('Share of squared distance (%)',ascending=False,kind='stable')
     st.plotly_chart(horizontal_figure(contributions.feature,[('Distance contribution',contributions['Share of squared distance (%)'])],
                     axis_title='Share of squared distance (%)',percentile=True),width='stretch')
-    st.caption('Distance contributions describe squared statistical gaps, not causal importance. Exact matches have zero contribution. Smaller feature gaps indicate closer values, not necessarily stronger performance.')
+    st.caption('See which statistics differ most. Smaller gaps mean more similar play, not necessarily better performance.')
     if custom:
         st.caption('Contribution = normalized weight × squared standardized gap / total weighted squared gap. Zero-weight features remain visible for context but contribute nothing.')
     with st.expander('Advanced statistics — standardized feature comparison'):
@@ -584,7 +568,7 @@ def recruitment(engine, profiles):
 
 def _pair_comparison(engine, profiles):
     st.title('Player comparison')
-    st.caption('Compare any recorded profiles in the same position, including different seasons or limited-minute samples. ML eligibility is not required.')
+    st.caption('Compare players in the same position, including different seasons and players with limited minutes.')
     pair = st.session_state.get(COMPARE_PAIR)
     if pair is not None:
         st.caption('Comparing two exact selected profiles. No minimum-minute filter is applied.')
@@ -617,7 +601,7 @@ def _pair_comparison(engine, profiles):
         profile_card(q2)
         save_profile_button(q2, 'compare_right_watchlist')
     if min(q1.minutes,q2.minutes)<900:
-        st.warning('At least one player has fewer than 900 minutes in this role. Per-90 rates may be less representative of long-term performance; compare totals and exposure as well.')
+        st.warning('At least one player has fewer than 900 minutes in this position. Compare totals and playing time as well as per-90 statistics.')
     st.subheader(f'{role} — scouting performance comparison')
     scout1,n1=descriptive_percentiles(q1,raw)
     scout2,n2=descriptive_percentiles(q2,raw)
@@ -630,27 +614,27 @@ def _pair_comparison(engine, profiles):
         if shared.sum()>=3:
             radar_and_bars([t1.loc[shared].reset_index(),t2.loc[shared].reset_index()],names, key='pair_scouting_chart')
         else:
-            st.caption('Fewer than three shared benchmarked metrics; the descriptive table remains available.')
+            st.caption('Not enough shared statistics for a chart. See the table below.')
         out=pd.DataFrame({'Feature':t1.Feature,
             names[0]+' · value':t1['Source feature value'],names[1]+' · value':t2['Source feature value'],
             names[0]+' · percentile':t1.Percentile,names[1]+' · percentile':t2.Percentile,
             names[0]+' · peer n':t1['Benchmark n'],names[1]+' · peer n':t2['Benchmark n'],
             'Interpretation':t1.Interpretation})
         show_table(out.round(3))
-        st.caption(f'Raw per-metric midrank against the same role and each player’s own season: {n1:,} and {n2:,} recorded profiles with ≥900 minutes across covered leagues. Minimum 10 finite peers per metric. Missing statistics and insufficient peer cohorts stay blank. Higher is not always better.')
+        st.caption(f'Compared with same-position peers in each player’s season: {n1:,} and {n2:,} profiles with 900+ minutes. At least 10 peers per statistic; missing comparisons stay blank. Higher is not always better.')
     else:
-        st.info('Exact recorded-position source statistics are unavailable for at least one profile.')
+        st.info('Position-specific statistics are unavailable for at least one player.')
     if ready1 and ready2:
-        with st.expander('Similarity-model comparison (both profiles ML-ready)'):
+        with st.expander('Similarity model comparison'):
             table,rms=compare_profiles(engine,a,b)
-            st.metric('RMS distance (same position)',f'{rms:.4f}')
+            st.metric('Similarity distance (same position)',f'{rms:.4f}')
             t1,n1=percentile_profile(engine,q1);t2,n2=percentile_profile(engine,q2)
             percentile_caption(q1,n1);percentile_caption(q2,n2)
             radar_and_bars([t1,t2],names, key='pair_model_chart')
             table.Feature=table.Feature.map(feature_label)
             show_table(table.rename(columns={'Reference z':names[0]+' z','Comparison z':names[1]+' z'}).round(3))
     else:
-        st.caption('Similarity distance and model radar are unavailable because one or both profiles lack ML eligibility. This does not restrict the scouting comparison.')
+        st.caption('The similarity model is unavailable for at least one player. Their performance can still be compared.')
 
 
 def comparison(engine, profiles):
@@ -693,11 +677,9 @@ def main():
 [data-testid="stExpander"] details {border-color: #6399eb44;}
 </style>''', unsafe_allow_html=True)
     st.sidebar.title('⚽ ScoutIQ')
-    st.sidebar.caption('Football intelligence · v4.5.3 Custom similarity weights')
-    # The radio's widget-owned key must only be updated before instantiation.
-    # open_profile() records a request rather than mutating 'nav' mid-run.
-    apply_requested_navigation(st.session_state)
-    page = st.sidebar.radio('Navigation', ['Overview','Player explorer','Player profile','Similar players','Player comparison','Recruitment search','Natural-language recruitment','Visual analysis', 'PCA player maps', 'Team statistical profiles', 'Shadow squads', 'Watchlists'], key='nav')
+    st.sidebar.caption('Football scouting & recruitment')
+    # Resolve queued profile and watchlist links before rendering grouped navigation.
+    page = sidebar_navigation()
     if st.sidebar.button('Reload and verify local artifacts'):
         load_engine.clear()
         load_raw.clear()
@@ -713,11 +695,12 @@ def main():
         st.info('Confirm the corrected Notebook 20 completed, and verify data/processed/scoutiq_ml/nine_role_release_candidate/ and its fingerprint manifests. v3 remains available in streamlit_app.py.')
         st.stop()
     profiles = engine.profiles()
-    st.caption(NOTICE)
+    with st.expander('Data coverage & important notes'):
+        st.caption(NOTICE)
     if page in ('Player explorer','Player profile','Player comparison','Recruitment search','Natural-language recruitment','Visual analysis', 'Shadow squads', 'Watchlists'):
         raw = raw_for_ui()
         if raw is None:
-            st.warning('Full scouting catalogue unavailable; only indexed profiles can be selected until source artifacts are restored.')
+            st.warning('Full player data is unavailable. Only players covered by the similarity model can be selected.')
         profiles = scouting_catalog(profiles, raw)
     if page == 'Natural-language recruitment':
         assistant_page(profiles, raw, open_profile, save_profile_button)

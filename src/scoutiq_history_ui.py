@@ -17,9 +17,9 @@ def period_label(row):
 def historical_profile_panel(row, raw, profiles, usage_loader, open_profile):
     key = profile_key(row)
     k = 'history_'+'_'.join(map(str,key))
-    st.subheader('Career history & seasonal development')
+    st.subheader('Career & development')
     if not st.checkbox('Show career history and seasonal development', key=k+'_enabled'):
-        st.caption('Explore recorded seasons, positions, archetypes and statistical changes for this player.')
+        st.caption('Explore the player’s seasons, positions and changes in performance.')
         return
     if raw is None:
         st.info('Historical analysis requires the full recorded-position source.'); return
@@ -29,7 +29,7 @@ def historical_profile_panel(row, raw, profiles, usage_loader, open_profile):
         st.warning(f'Career evidence unavailable: {exc}'); return
     if timeline.empty:
         st.info('No positive-minute recorded history available.'); return
-    st.caption('Coverage is limited to the five source competitions and recorded seasons. All recorded seasons are shown, including seasons after the selected profile. Last observed role clubs are not a complete transfer history.')
+    st.caption('Career history covers the five leagues in our data, including later seasons. Club records are not a complete transfer history.')
     a,b,c,d=st.columns(4)
     a.metric('Recorded seasons', timeline.season.nunique())
     b.metric('Covered minutes', f'{timeline.minutes.sum():,.0f}')
@@ -49,7 +49,7 @@ def historical_profile_panel(row, raw, profiles, usage_loader, open_profile):
         fig.update_layout(barmode='stack',height=430,legend=dict(orientation='h'),margin=dict(l=15,r=15,t=20,b=20))
         if y=='share_pct': fig.update_yaxes(range=[0,100])
         plot(fig,k+'_usage_chart')
-        st.caption('Each bar is a separate competition-season. Wide midfielder and Winger buckets are consolidated; unclassified substitute minutes are retained. Match-recorded roles are not exact in-match positional intervals.')
+        st.caption('Each bar represents a league season. Wide midfielders and wingers are grouped here; unknown substitute minutes are included. Positions are recorded per appearance, not tracked throughout the match.')
     with trends:
         roles=sorted(catalogue[ROLE].unique())
         if not roles:
@@ -62,7 +62,7 @@ def historical_profile_panel(row, raw, profiles, usage_loader, open_profile):
             defaults=[m for m in SCOUTING_METRICS_BY_ROLE[role] if m in options][:3]
             if not defaults: defaults=options[:3]
             metrics=st.multiselect('Development metrics (up to six)',options,default=defaults,max_selections=6,format_func=metric_name,key=k+'_metrics_'+role)
-            st.caption('Each point is one exact competition-season-role profile. Percentiles use the same role and season across all covered leagues, ≥900 minutes and ≥10 finite peers per metric. Changing the displayed minimum does not change peers. Missing values and missing seasons are not filled with zero.')
+            st.caption('Each point represents a position and league season. Compare with same-position peers that season (900+ minutes, at least 10 valid peers per statistic). Display filters do not change those peers. Missing seasons and values stay blank.')
             if not metrics:
                 st.info('Select at least one metric.')
             else:
@@ -87,7 +87,7 @@ def historical_profile_panel(row, raw, profiles, usage_loader, open_profile):
                     for m in metrics:
                         cols.extend([m,'pct__'+m,'n__'+m]); names.update({m:metric_name(m),'pct__'+m:metric_name(m)+' percentile','n__'+m:metric_name(m)+' peers'})
                     st.dataframe(t[cols].rename(columns=names).round(3),hide_index=True,width='stretch')
-                    st.caption('Percentiles describe numeric standing, not talent. Lower values can be desirable for some metrics. Competition, role, team context and sample size affect comparisons.')
+                    st.caption('Peer rankings are not talent ratings. Lower can be better for some statistics. Consider league, role, team and playing time.')
                     st.markdown('**Compare two recorded seasons**')
                     if h.season_start.nunique()<2:
                         st.info('Two different recorded seasons are required.')
@@ -102,8 +102,8 @@ def historical_profile_panel(row, raw, profiles, usage_loader, open_profile):
                         later=b.selectbox('Later profile',later_options,index=len(later_options)-1,format_func=label,key=k+'_later_'+role+'_'+str(mins)+'_'+str(earlier))
                         delta=compare_periods(h,earlier,later,metrics); delta['Metric']=delta.Metric.map(metric_name)
                         st.dataframe(delta.round(3),hide_index=True,width='stretch')
-                        if earlier[0]!=later[0]: st.warning('Different competitions: changes are descriptive, not league-strength adjusted.')
-                        st.caption('Signed changes are later minus earlier; percentage-point changes are not percentage growth. No prediction of future development is made.')
+                        if earlier[0]!=later[0]: st.warning('Different leagues: differences are not adjusted for league strength.')
+                        st.caption('Changes compare the later season with the earlier one. They describe past performance, not future potential.')
     with styles:
         p=catalogue.copy()
         if p.empty:
@@ -111,7 +111,7 @@ def historical_profile_panel(row, raw, profiles, usage_loader, open_profile):
         p['Season']=p.season_start.map(season_label); p['Competition']=p.comp.map(league_label); p['Sample']=p.minutes.map(sample_label)
         cols={'Season':'Season','Competition':'Competition',ROLE:'Recorded role','profile_last_team':'Last observed role club','minutes':'Minutes','Sample':'Sample','archetype':'Archetype','ml_ready':'ML-ready','assignment_warning':'Assignment warning','role_shift_warning':'Role shift warning','archetype_review_required':'Review required'}
         st.dataframe(p.reindex(columns=list(cols)).rename(columns=cols),hide_index=True,width='stretch')
-        st.caption('Archetypes are existing model assignments, not new predictions. No assignment is invented for descriptive-only profiles. Labels are role-specific and not directly comparable across different positions; independent scouting review may be pending.')
+        st.caption('Playing styles come from the existing model, not predictions. Some players have no assignment. Styles differ by position and may need independent scouting review.')
         labels={profile_key(r):profile_label(r) for _,r in p.iterrows()}
         target=st.selectbox('Open a historical player profile',list(labels),index=None,format_func=labels.__getitem__,key=k+'_open_select')
         if target is not None:

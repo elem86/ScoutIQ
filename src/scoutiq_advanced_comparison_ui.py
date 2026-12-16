@@ -24,8 +24,8 @@ def comparison_mode(engine, profiles, pair_page, **helpers):
 
 
 def group_page(engine, profiles, *, picker, raw_loader, profile_card, save_profile_button, show_table, root):
-    st.title('Advanced player comparison')
-    st.caption('Compare 2–5 exact recorded profiles in one position. Each uses its own season benchmark; ML eligibility is not required.')
+    st.title('Compare several players')
+    st.caption('Compare 2–5 players in the same position, against peers from their own seasons.')
     saved = st.session_state.get(GROUP_SELECTION)
     if saved:
         st.caption('Profiles opened from a watchlist. The saved shortlist is not modified.')
@@ -59,7 +59,7 @@ def group_page(engine, profiles, *, picker, raw_loader, profile_card, save_profi
     names = unique_names(rows)
     ref = st.selectbox('Reference profile', range(len(keys)), format_func=lambda i:names[i], key='group_reference_'+repr(keys))
     benchmark = st.radio('Percentile benchmark', ['All covered leagues', 'Each profile’s own league'], horizontal=True, key='group_benchmark')
-    st.caption('Same recorded position and season, peers with ≥900 positional minutes and ≥10 finite values per metric. Numeric percentile is not a quality score; league-specific ranks do not adjust for league strength.')
+    st.caption('Compare with same-position players that season (900+ minutes; at least 10 valid peers per statistic). Rankings are not ability ratings or league-strength adjustments.')
     if any(float(r.minutes)<900 for r in rows):
         st.warning('One or more profiles have fewer than 900 minutes. Interpret rates alongside playing time and totals.')
     for i, (r, tab) in enumerate(zip(rows, st.tabs(names))):
@@ -78,7 +78,7 @@ def group_page(engine, profiles, *, picker, raw_loader, profile_card, save_profi
     chosen = aligned_metrics(tables, selected)
     shared = shared_tables(chosen)
     if shared and len(shared[0])>=3:
-        st.subheader('Shared percentile charts')
+        st.subheader('Performance charts')
         from src.scoutiq_pizza_ui import chart_style, render_pizzas
         if chart_style('group_radar') == 'Pizza':
             render_pizzas(shared,names,key='group_radar')
@@ -86,25 +86,25 @@ def group_page(engine, profiles, *, picker, raw_loader, profile_card, save_profi
             fig = group_radar(shared,names)
             st.plotly_chart(fig,width='stretch',key='group_radar')
     else:
-        st.caption('Radar requires at least three finite shared metric axes across all selected profiles.')
+        st.caption('A radar needs at least three comparable statistics for every selected player.')
     if shared and len(shared[0]):
-        st.subheader('Shared percentile bars')
+        st.subheader('Performance by statistic')
         fig = group_bars(shared,names)
         st.plotly_chart(fig,width='stretch',key='group_percentile_bars')
     if selected:
-        st.subheader('Raw values, percentiles and peer counts')
+        st.subheader('Statistics and peer comparisons')
         show_table(wide_table(chosen,names).round(3))
-        st.caption('Blank values are unavailable, not zero. The table retains metrics omitted from the shared charts.')
+        st.caption('Blank means unavailable, not zero. The table includes statistics that cannot be charted for every player.')
         metric = st.selectbox('Raw-value chart metric', selected, format_func=labels.__getitem__, key='group_raw_metric')
         import plotly.express as px
         raw_frame = pd.DataFrame({'Profile':names,'Value':[t.set_index('Feature ID').loc[metric,'Source feature value'] for t in chosen]}).dropna(subset=['Value'])
         if not raw_frame.empty:
             st.plotly_chart(px.bar(raw_frame,x='Profile',y='Value',title=labels[metric],template='plotly_dark'),width='stretch',key='group_raw_chart')
     gaps = differences(chosen,names,ref)
-    st.subheader('Statistical differences from reference')
+    st.subheader('Key differences')
     if gaps.empty: st.caption('No selected percentile gaps of at least 15 points with sufficient evidence.')
     else: show_table(gaps.round(1))
-    st.caption('Largest absolute gaps per comparison profile (up to three). These are descriptive differences, not causal findings or recommendations.')
+    st.caption('Up to three biggest statistical differences for each player. They describe performance, not causes or recruitment recommendations.')
     distances = []
     for i in range(len(keys)):
         if i==ref: continue
@@ -116,7 +116,7 @@ def group_page(engine, profiles, *, picker, raw_loader, profile_card, save_profi
     distances = pd.DataFrame(distances).sort_values('RMS distance',na_position='last',kind='stable')
     st.subheader('Similarity to reference')
     show_table(distances.round(4))
-    st.caption('Existing validated, equal-weight standardized RMS for ML-ready pairs. Lower means more similar style, not higher quality. Custom descriptive metrics and benchmark choice do not change RMS.')
+    st.caption('Lower similarity distance means closer statistical style, not higher quality. Changing the comparison statistics does not change the underlying similarity model.')
     st.subheader('Written assessments and export')
     include_written = st.checkbox('Include stored written statistical assessments', value=False, key='group_written')
     assessments = [None]*len(rows)

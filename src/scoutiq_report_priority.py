@@ -7,6 +7,8 @@ import hashlib
 import json
 import math
 import time
+from urllib.error import URLError, HTTPError
+from datetime import datetime
 
 STRATEGIES = ('balanced', 'recruitment', 'latest', 'all')
 TIER_NAMES = ('Latest season, 900+ minutes', 'Latest season, 450–899 minutes, age <=23',
@@ -175,7 +177,16 @@ def print_plan(db, profiles, selected, model, digest=None, *, printer=print):
         printer('Dry-run: stored digest(s) only; live installed model will be checked when generating.')
 
 
-def resume_selected(db, model, digest, selected, budget_seconds, timeout=120, *, refine_fn=None, prompt_version=None):
+def transient_connection_error(exc):
+    # HTTP errors (including server/model errors) are not retried blindly.
+    if isinstance(exc, HTTPError):
+        return False
+    if isinstance(exc, URLError):
+        exc = exc.reason
+    return isinstance(exc, (TimeoutError, ConnectionError))
+
+
+def resume_selected(db, model, digest, selected, budget_seconds, timeout=120, *, refine_fn=None, prompt_version=None, timeout_retries=0):
     """Same qualitative refinement, marker, success state and commit per request.
     Never rewrite a successful draft. One generation process at a time.
     """
@@ -183,6 +194,8 @@ def resume_selected(db, model, digest, selected, budget_seconds, timeout=120, *,
         from src.scoutiq_report_refinement import refine, PROMPT_VERSION
         refine_fn = refine if refine_fn is None else refine_fn
         prompt_version = PROMPT_VERSION if prompt_version is None else prompt_version
+    if not math.isfinite(timeout) or timeout <= 0 or timeout_retries not in (0,1,2):
+        raise ValueError('Invalid request timeout or retry count')
     marker = 'llm_prompt_version:'+model+':'+digest
     old = db.execute('SELECT v FROM meta WHERE k=?',(marker,)).fetchone()
     done,_,_ = completion(db,model,digest)
@@ -203,18 +216,30 @@ def resume_selected(db, model, digest, selected, budget_seconds, timeout=120, *,
             raise ValueError('Selected report disappeared from checkpoint')
         record = json.loads(row[0])
         start = time.monotonic()
-        try:
-            payload = json.dumps(refine_fn(record,model,min(timeout,remaining)),ensure_ascii=False,sort_keys=True,allow_nan=False)
-            status,error,consecutive = 'needs_review',None,0
-        except Exception as exc:
-            status,payload,error = 'error',None,f'{type(exc).__name__}: {str(exc)[:500]}'
-            consecutive += 1
+        for attempt in range(timeout_retries+1):
+            remaining = deadline-time.monotonic()
+            try:
+                payload = json.dumps(refine_fn(record,model,min(timeout,remaining)),ensure_ascii=False,sort_keys=True,allow_nan=False)
+                status,error,consecutive = 'needs_review',None,0
+                break
+            except Exception as exc:
+                status,payload,error = 'error',None,f'{type(exc).__name__}: {str(exc)[:500]}'
+                delay = 15*(attempt+1)
+                if (attempt < timeout_retries and transient_connection_error(exc)
+                        and deadline-time.monotonic() >= delay+5):
+                    print(f'{datetime.now():%Y-%m-%d %H:%M:%S} | {error}; retrying same profile in {delay}s (retry {attempt+1}/{timeout_retries}).',flush=True)
+                    time.sleep(delay)
+                    # Avoid starting a new request if sleep or interruption exhausted the budget.
+                    if deadline-time.monotonic() >= 5:
+                        continue
+                consecutive += 1
+                break
         seconds = time.monotonic()-start
         with db:
             db.execute('''INSERT INTO llm VALUES(?,?,?,?,?,?,?) ON CONFLICT(k,model,digest) DO UPDATE SET
                 status=excluded.status,draft=excluded.draft,error=excluded.error,seconds=excluded.seconds
                 WHERE llm.status!='needs_review' ''',(p.k,model,digest,status,payload,error,seconds))
-        print(f'AI pending {i}/{len(pending)}: {status} ({seconds:.1f}s)'+(f' — {error}' if error else ''),flush=True)
+        print(f'{datetime.now():%Y-%m-%d %H:%M:%S} | AI pending {i}/{len(pending)}: {status} ({seconds:.1f}s)'+(f' — {error}' if error else ''),flush=True)
         if consecutive >= 3:
             print('Stopping after three consecutive errors; checkpoints retained.',flush=True)
             break

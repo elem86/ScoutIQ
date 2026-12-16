@@ -53,7 +53,7 @@ def profile_report_panel(engine,row,raw,metrics,ml_ready,usage_loader,assessment
         plan=[]; profiles=None
         min_minutes=1
         if all_roles:
-            min_minutes=st.selectbox('Minimum minutes per position',THRESHOLDS,format_func=lambda x:'All positive-minute roles' if x==1 else f'{x} minutes',key=scope+'_min')
+            min_minutes=st.selectbox('Minimum minutes per position',THRESHOLDS,format_func=lambda x:'All positions played' if x==1 else f'{x} minutes',key=scope+'_min')
             profiles=engine.profiles()
             try: plan=season_export_plan(row,profiles,raw,usage,int(min_minutes))
             except (ValueError,KeyError,TypeError) as exc:
@@ -69,7 +69,7 @@ def profile_report_panel(engine,row,raw,metrics,ml_ready,usage_loader,assessment
         notes=st.text_area('Scout observations for this report',key=scope+'_notes',max_chars=10000)
         can_recommend=all_roles or ml_ready
         count=st.selectbox('Similar players per eligible position (same season, 900+ candidate minutes)',[0,5,10],index=1 if can_recommend else 0,disabled=not can_recommend,key=scope+'_similar_'+str(all_roles))
-        include_written=st.checkbox('Include written statistical assessments',value=True,key=scope+'_written_'+str(all_roles))
+        include_written=st.checkbox('Include written scouting assessments',value=True,key=scope+'_written_'+str(all_roles))
         selected_assessment=assessment if include_written else None
         def recommendations_for(q,ready):
             if not count: return None,''
@@ -111,7 +111,7 @@ def profile_report_panel(engine,row,raw,metrics,ml_ready,usage_loader,assessment
 
 def comparison_report_panel(engine,a,b,raw,metrics_a,metrics_b,ready_a,ready_b,root=None):
     with st.expander('Export player comparison (PDF)'):
-        st.caption('Includes both exact profiles, descriptive metrics and shared percentile axes. Local research only.')
+        st.caption('Includes both player profiles, performance statistics and comparable charts. Local research only.')
         scope='report_comparison_'+repr((profile_key(a),profile_key(b)))
         notes=st.text_area('Scout observations for comparison',key=scope+'_notes',max_chars=10000)
         include_written=st.checkbox('Include written scouting assessments and comparison summary',value=True,key=scope+'_written')
@@ -132,7 +132,7 @@ def comparison_report_panel(engine,a,b,raw,metrics_a,metrics_b,ready_a,ready_b,r
 
 def shortlist_report_panel(active,entries,engine,raw_loader,usage_loader,root):
     with st.expander('Export active watchlist (PDF)'):
-        st.caption('Saved priorities, status and notes plus optional current exact-profile statistics. Local research only.')
+        st.caption('Includes saved priorities, status, notes and optional player statistics. Local research only.')
         detailed=st.checkbox('Include individual scouting statistics and radars',value=True,key='shortlist_detail')
         written=st.checkbox('Include written assessments',value=True,disabled=not detailed,key='shortlist_written')
         compare=st.checkbox('Include same-position group comparisons (up to five per radar)',value=True,disabled=not detailed,key='shortlist_compare')

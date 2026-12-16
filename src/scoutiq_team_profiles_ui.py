@@ -56,7 +56,7 @@ def _radar(tables,names,ids,*,key='team_radar'):
         fig.add_trace(go.Scatterpolar(r=vals+[vals[0]],theta=labels+[labels[0]],name=name,mode='lines+markers',line=dict(color=color,width=2.5),hovertemplate='%{theta}: %{r:.1f}<extra>%{fullData.name}</extra>'))
     fig.update_layout(template='plotly_dark',height=490,polar=dict(radialaxis=dict(range=[0,100],tickvals=[25,50,75,100])),margin=dict(l=100,r=100,t=55,b=60),legend=dict(orientation='h'))
     plot(fig,key)
-    st.caption('Numeric league percentiles, not ratings. A high value for tackles, clearances or long balls may reflect context or style, not superior performance.')
+    st.caption('Compare with league peers. More tackles, clearances or long balls can reflect playing style rather than quality.')
 
 
 def _describe(t):
@@ -72,7 +72,7 @@ def _describe(t):
             if subset.empty: st.caption('No selected extremes.')
             for _,r in subset.iterrows():
                 st.write(f"{r.Metric}: {format_value(r.Value)} · {r.Percentile:.0f}th percentile")
-    st.caption('A descriptive summary of observed match statistics. It does not infer formation in possession, pressing intensity, tactical instructions, or recruitment fit.')
+    st.caption('These statistics describe recorded play, not tactical instructions or pressing intensity.')
 
 
 def _form(g):
@@ -97,8 +97,8 @@ def _form(g):
 
 
 def team_page(engine,root,open_profile,save_profile_button):
-    st.title('Team statistical profiles')
-    st.caption('Explore how clubs play in recorded league matches. Team statistics use match evidence, not averages of player-season profiles.')
+    st.title('Club profiles')
+    st.caption('Explore how clubs play, using recorded league matches.')
     try:
         stamp=source_stamp(root); fixtures=_fixtures(str(root),stamp)
     except (OSError,ValueError,ImportError,KeyError) as exc:
@@ -114,7 +114,7 @@ def team_page(engine,root,open_profile,save_profile_button):
     try: frame,appearances=_scope(str(root),stamp,comp,season)
     except (OSError,ValueError,ImportError,KeyError,TypeError) as exc:
         st.error(f'Unable to prepare team profiles ({type(exc).__name__}): {exc}'); return
-    st.caption('Results describe only included clean fixtures; not an official league table. Partial seasons and excluded matches may affect comparisons.')
+    st.caption('Only matches in our dataset count. This is not an official league table; incomplete seasons can affect comparisons.')
     full=team_summary(frame)
     names={r.team_id:f'{r.team} (ID {r.team_id})' for r in full.itertuples()}
     options=sorted(names,key=lambda i:names[i].lower())
@@ -136,15 +136,15 @@ def team_page(engine,root,open_profile,save_profile_button):
     c.metric('Both teams’ event coverage',f'{q.paired_event_matches}/{q.matches}')
     if q.event_matches<q.matches or q.paired_event_matches<q.matches:
         st.warning('Some fixtures have incomplete recorded lineup evidence. Event metrics omit affected team sides; scores remain included. Check the per-metric valid-match counts.')
-    st.caption('Events are aggregated from all recorded player rows, including zero-minute event rows. Eleven identified starters and known starter status are required for each event side. This is a coverage screen, not proof that every event is present.')
+    st.caption('Team totals include all recorded player actions. We require eleven identified starters and known starter status for each team; even then, some events may be missing.')
     t=benchmark(summary,team)
     tab1,tab2,tab3,tab4,tab5=st.tabs(['Playing style','Compare clubs','Match history','Squad & roles','League overview'])
     with tab1:
         _describe(t)
         ids=st.multiselect('Chart statistics',list(METRICS),default=DEFAULT_RADAR,format_func=lambda m:METRICS[m][0],max_selections=12,key='team_radar_metrics')
         _radar([t],[names[team]],ids)
-        st.caption('Peer pool: same competition, season and venue selection, at least five valid fixtures and 80% metric coverage per club; at least five qualifying clubs per metric. Each metric uses its own valid fixtures. Ratios are ratios of summed counts, not averages of match percentages.')
-        st.caption('Pass share is a share of recorded pass attempts, not ball possession. Long balls per 100 passes is a recorded event ratio, not a direct tactical label.')
+        st.caption('Compare clubs in the same league, season and venue (at least five valid matches, 80% data coverage and five clubs per statistic). Accuracy uses combined attempts, not average match percentages.')
+        st.caption('Pass share is not possession. Long balls per 100 passes describes passing choices, not a tactical instruction.')
         _table(t.drop(columns=['Metric ID']))
         st.subheader('Recorded formations')
         st.dataframe(formation_summary(g),hide_index=True,width='stretch')
@@ -170,7 +170,7 @@ def team_page(engine,root,open_profile,save_profile_button):
                 plot(fig,'team_compare_chart')
             else: st.info('No shared benchmarked metrics selected.')
             st.dataframe(c,hide_index=True,width='stretch')
-            st.caption('Numeric gaps are not automatically strengths or weaknesses. Both clubs use the same comparison scope; missing values remain blank.')
+            st.caption('Differences are not automatically strengths or weaknesses. Both clubs use the same comparison group; missing values stay blank.')
     with tab3: _form(g)
     with tab4:
         st.caption('Minutes and appearances are recorded for this specific club and selected fixtures, including transfers. The player profile link opens the competition-season-position profile, which may include another club in that season.')
@@ -185,7 +185,7 @@ def team_page(engine,root,open_profile,save_profile_button):
             available=available.loc[available.comp.astype(str).eq(comp)&available.season.astype(str).eq(season)]
             keys={(str(r.player_id),str(r.position_group_observed)):(comp,season,int(r.player_id),str(r.position_group_observed)) for r in available.itertuples()}
             choices={(r.player_id,r.Role):f'{r.Player} · {r.Role} · {r.Minutes:,.0f} club minutes · ID {r.player_id}' for r in squad.itertuples() if (r.player_id,r.Role) in keys}
-            st.caption('Direct links below include verified ML-index profiles only; other squad members can be found in Player Explorer.')
+            st.caption('Direct links cover players in the similarity model. Find other squad members under Find a player.')
             if choices:
                 chosen=st.selectbox('Open squad player profile',list(choices),format_func=choices.__getitem__,index=None,key='team_squad_'+scope+'_'+team+'_'+venue)
                 if chosen is not None:
