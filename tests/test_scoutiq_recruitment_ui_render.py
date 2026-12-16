@@ -23,7 +23,7 @@ class Widgets(types.ModuleType):
     def text_input(self,*a,**kw): return self.term
     def text_area(self,*a,**kw): return self.query
     def checkbox(self,*a,**kw): return kw.get('value',False)
-    def button(self,label,**kw): return label==('Start with manual settings' if self.manual else 'Interpret recruitment request')
+    def button(self,label,**kw): return label==('Start with manual settings' if self.manual else 'Understand my request')
     def selectbox(self,label,options,index=0,format_func=str,**kw):
         self.labels[label]=[format_func(v) for v in options]
         return self.season if label=='Season' and self.season else options[index]

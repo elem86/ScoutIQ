@@ -1,4 +1,4 @@
-"""Versioned recruitment search settings and local PostgreSQL persistence.
+"""Versioned recruitment search settings and local SQLite persistence.
 
 No player data, ranking outputs, model changes or analytical writes.
 """
@@ -151,8 +151,13 @@ def built_in_templates():
       'Striker — scoring threat': _preset('Striker',[('npxg_p90','highest',10),('non_penalty_goals_p90','highest',9),('shots_inside_box_p90','highest',7),('shots_on_target_p90','highest',6)])}
 
 
+from src.scoutiq_workspace import connect_workspace, initialize_workspace
+
+
 class RecruitmentTemplateStore(WatchlistStore):
     def initialize(self):
+        if self.connect is connect_workspace:
+            return initialize_workspace()
         # Execute DDL without bound parameters (multi-statement SQL).
         with self.connect() as conn:
             with conn.cursor() as cur:
@@ -179,3 +184,5 @@ class RecruitmentTemplateStore(WatchlistStore):
 
     def delete(self,template_id):
         return self._run('DELETE FROM scoutiq_recruitment.search_templates WHERE id=%s',(positive_int(template_id),))
+
+# scoutiq-standalone-sqlite-v1

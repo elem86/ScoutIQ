@@ -27,9 +27,13 @@ python -m pip install -r requirements-pipeline.txt -r requirements-streamlit.txt
 python -m streamlit run streamlit_app_v4.py
 ```
 
-The development checkout requires the matching local data, pretrained model/catalogue artifacts, and configured PostgreSQL databases for database-backed features. These are not automatically installed by Git clone. See the existing project documentation under `docs/` for data and analysis workflows. Do not put passwords, scout notes or private checkpoints in Git.
+The development checkout requires the matching local data and pretrained model/catalogue artifacts. Watchlists, shadow squads and saved searches use SQLite, automatically created under `data/processed/scoutiq_workspace.sqlite` on first use; no PostgreSQL service or password is required for those features. These are not automatically installed by Git clone. See the existing project documentation under `docs/` for data and analysis workflows. Do not put passwords, scout notes or private checkpoints in Git.
 
 The intended v1.0 distribution is one full-featured release with matching runtime assets, database initialization and simplified launch instructions, subject to verifying redistribution rights for those assets. A complete download-and-run package has not yet been released or clean-install tested.
+
+## Existing recruitment workspace
+
+Existing PostgreSQL users can transfer their saved watchlists, notes, shadow squads and search templates once using `python scripts/migrate_recruitment_workspace.py` (preview), then `python scripts/migrate_recruitment_workspace.py --apply`. Use the original PostgreSQL connection credentials for this optional migration only. It refuses to overwrite nonempty SQLite storage and never changes the PostgreSQL source. Run before creating new saved records. PostgreSQL may still be used for historical ETL/development.
 
 ## Data attribution
 
@@ -46,3 +50,5 @@ ScoutIQ modifies the source through cleaning, aggregation, feature engineering, 
 ScoutIQ application code is licensed under the [MIT License](LICENSE). This does not grant rights to third-party datasets, model weights or other third-party assets. Their own terms apply.
 
 <!-- scoutiq-single-report-policy -->
+
+<!-- scoutiq-standalone-sqlite-v1 -->

@@ -161,11 +161,13 @@ def export_csv(name,plan):
             w.writerow([safe_cell(x) for x in [name,plan['formation'],plan['club_context'],plan['notes'],s,l['role'],v['priority'],v['requirements'],t,p['name'] if p else '',p['club'] if p else '',*k[:3],p['minutes'] if p else '']])
     return buf.getvalue().encode('utf-8-sig')
 
+from src.scoutiq_workspace import connect_workspace, initialize_workspace
+
+
 class SquadStore:
     def __init__(self,connect=None):
         if connect is None:
-            from src.scoutiq_watchlists import connect_postgres
-            connect=connect_postgres
+            connect=connect_workspace
         self.connect=connect
     def _run(self,sql,params=(),fetch=None):
         with self.connect() as conn:
@@ -175,6 +177,8 @@ class SquadStore:
                 if fetch=='one': return cur.fetchone()
                 return cur.rowcount
     def initialize(self):
+        if self.connect is connect_workspace:
+            return initialize_workspace()
         from pathlib import Path
         return self._run((Path(__file__).resolve().parents[1]/'sql'/'04_create_shadow_squads.sql').read_text(encoding='utf-8'))
     def lists(self):
@@ -193,3 +197,5 @@ class SquadStore:
         return row
     def delete(self,id,revision):
         if self._run('DELETE FROM scoutiq_recruitment.shadow_squads WHERE id=%s AND revision=%s',(id,revision))!=1: raise ValueError('Scenario was changed or removed elsewhere. Reload before deleting.')
+
+# scoutiq-standalone-sqlite-v1

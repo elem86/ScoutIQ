@@ -70,7 +70,7 @@ class ProfileRecommendationTests(unittest.TestCase):
         text = (Path(__file__).resolve().parents[1]/'streamlit_app_v4.py').read_text(encoding='utf-8')
         nodes = {n.name:ast.get_source_segment(text,n) for n in ast.parse(text).body if isinstance(n,ast.FunctionDef)}
         self.assertIn('similar_players_preview(engine, q, raw, ml_ready)',nodes['full_profile'])
-        self.assertLess(nodes['full_profile'].index('similar_players_preview('),nodes['full_profile'].index('Advanced · Similarity-model feature radar'))
+        self.assertLess(nodes['full_profile'].index('similar_players_preview('),nodes['full_profile'].index('Similarity model radar'))
         self.assertIn('profile_recommendations(engine, q, ml_ready=ml_ready',nodes['similar_players_preview'])
         self.assertIn('on_click=request_full_search',nodes['similar_players_preview'])
         self.assertIn('on_click=request_comparison',nodes['similar_players_preview'])
