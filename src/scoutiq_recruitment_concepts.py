@@ -38,6 +38,115 @@ FAMILIES = (
     (ATTACKING, ('attacking','offensive'), ('attacking contribution','offensive contribution','attacking output','offensive output','attacking effectiveness')),
 )
 
+# ScoutIQ football idioms v1. Each entry is an explicit, editable event proxy.
+# Do not equate technical or tactical qualities with observed ability.
+FOOTBALL_IDIOMS = (
+    (('pass_accuracy_pct_benchmark',), (
+        'good feet', 'great feet', 'excellent feet', 'good with feet',
+        'good with his feet', 'good with her feet', 'good with their feet',
+        'comfortable with his feet', 'comfortable with her feet', 'comfortable with their feet',
+        'comfortable with the ball at his feet', 'comfortable with the ball at her feet',
+        'comfortable with the ball at their feet', 'good with the ball at his feet',
+        'good with the ball at her feet', 'good with the ball at their feet',
+        'good with the ball at feet', 'good with ball at feet', 'pass success',
+        'passing success', 'ball playing goalkeeper', 'ball playing keeper', 'reliable distributor', 'finds teammates consistently',
+        'finds a teammate consistently', 'keeps his passes accurate', 'keeps her passes accurate',
+    )),
+    (PASSING, (
+        'plays out from the back', 'playing out from the back', 'builds from the back',
+        'builds play from deep', 'progresses possession by passing',
+    )),
+    (('keeper_sweeper_p90','long_ball_accuracy_pct_benchmark'), (
+        'sweeper goalkeeper', 'sweeper goalkeepers', 'sweeper goalie', 'sweeper goalies',
+    )),
+    (('keeper_sweeper_p90',), (
+        'sweeps behind the defence', 'sweeps behind the defense', 'sweeps behind the back line',
+        'sweeps up through balls', 'comes off his line to sweep', 'comes off her line to sweep',
+    )),
+    (('claims_p90','claims_failed_p90'), (
+        'commands his box', 'commands her box', 'commands their box', 'commands the penalty area',
+        'deals well with crosses into the box', 'collects crosses confidently',
+    )),
+    (('long_ball_accuracy_pct_benchmark',), (
+        'switches play accurately', 'accurate switches of play', 'accurate diagonal balls',
+        'accurate diagonal passes', 'hits accurate diagonals', 'picks out runners with long passes',
+    )),
+    (('long_balls_completed_p90',), (
+        'pings diagonals', 'plays successful diagonal balls', 'finds teammates with long balls',
+    )),
+    (('progressive_passes_p90',), (
+        'plays through the lines', 'passes through the lines', 'breaks lines with passes',
+        'breaks the lines with passing', 'plays penetrative passes', 'advances play with passing',
+    )),
+    (RETENTION, (
+        'comfortable on the ball', 'comfortable in possession', 'keeps it tidy in possession',
+        'takes care of possession', 'protects possession', 'makes the ball stick',
+        'holds the ball up', 'hold up play', 'hold up ability', 'holds up possession',
+    )),
+    (DEFENDING, (
+        'disrupts attacks', 'breaks up opposition play',
+    )),
+    (('ball_recoveries_p90',), (
+        'mops up loose balls', 'collects loose balls', 'recovers loose balls', 'picks up loose balls',
+    )),
+    (('tackles_won_p90',), (
+        'gets a foot in', 'gets his foot in', 'gets her foot in', 'takes the ball off opponents',
+    )),
+    (('interceptions_p90',), (
+        'cuts out passing lanes', 'cuts out opposition passes', 'picks off passes',
+    )),
+    (('dribbled_past_p90',), (
+        'hard to dribble past', 'difficult to dribble past', 'tough to dribble past',
+    )),
+    (AERIAL, (
+        'wins the aerial battle', 'commands the air', 'strong in aerial duels',
+    )),
+    (CROSSING, (
+        'good delivery from wide areas', 'dangerous delivery from wide areas',
+        'delivers dangerous balls from wide areas', 'puts quality balls into the box',
+    )),
+    (DRIBBLING, (
+        'takes players on successfully', 'gets past his marker', 'gets past her marker',
+        'beats his marker', 'beats her marker', 'beats a man one on one',
+        'successful in attacking one on ones',
+    )),
+    (CREATION, (
+        'unlocks defences', 'unlocks defenses', 'creates for others', 'puts chances on a plate',
+        'provides the final ball', 'quality final ball', 'good final ball', 'makes chances for teammates',
+    )),
+    (FINISHING, (
+        'puts chances away', 'takes chances well', 'ruthless in front of goal',
+        'clinical in the box', 'finishes well in the box',
+    )),
+    (('npxg_p90','shots_inside_box_p90'), (
+        'gets into scoring positions', 'gets into goalscoring positions',
+    )),
+)
+# Compose natural scouting expressions instead of requiring a single exact
+# wording. Only explicit technical descriptions are mapped; no bare "feet"
+# or "headers", which could be about footedness or event volume.
+_QUALITY = ('good', 'great', 'excellent', 'strong', 'very good', 'really good',
+            'comfortable', 'decent', 'solid', 'reliable')
+_FEET = tuple(f'{prefix}{owner}feet' for prefix in ('with ', 'on ')
+              for owner in ('', 'the ', 'his ', 'her ', 'their ')) + tuple(
+    f'with {article}ball at {owner}feet' for article in ('', 'the ')
+    for owner in ('', 'his ', 'her ', 'their ', 'the '))
+_HEADING = ('with headers', 'with his headers', 'with her headers', 'with their headers',
+            'at heading', 'at heading the ball', 'at headers', 'in the air',
+            'in aerial duels', 'at winning headers', 'in aerial battles',
+            'with headed duels', 'with aerial duels')
+_existing = {phrase for _, phrases in FOOTBALL_IDIOMS for phrase in phrases}
+def _quality_forms(subjects):
+    return tuple(dict.fromkeys(f'{quality} {subject}' for quality in _QUALITY
+                               for subject in subjects if f'{quality} {subject}' not in _existing))
+FOOTBALL_IDIOMS += (
+    (('pass_accuracy_pct_benchmark',), _quality_forms(_FEET)),
+    (('aerial_success_pct_benchmark',), _quality_forms(_HEADING)),
+)
+FAMILIES += tuple((metrics, (), phrases) for metrics, phrases in FOOTBALL_IDIOMS)
+FOOTBALL_IDIOM_PHRASES = frozenset(phrase for _, phrases in FOOTBALL_IDIOMS for phrase in phrases)
+
+
 def attribute_concepts():
     result = {}
     for metrics, domains, phrases in FAMILIES:
@@ -60,3 +169,12 @@ UNMEASURED_QUALIFIED_CONCEPTS = (
     'off ball movement','off ball awareness','attacking movement',
     'attacking positioning','tactical awareness','tactical intelligence',
 )
+
+# Do not downgrade qualified abilities to a more general statistical proxy.
+UNMEASURED_QUALIFIED_CONCEPTS += tuple(
+    phrase + suffix
+    for phrase in sorted(FOOTBALL_IDIOM_PHRASES)
+    for suffix in (' under pressure', ' in tight spaces', ' when pressed', ' under a high press')
+) + ('good with both feet', 'comfortable with both feet', 'two footed',
+     'safe hands', 'wins second balls', 'second ball recovery',
+     'off the ball runs', 'runs in behind', 'press resistant on the ball')

@@ -8,7 +8,7 @@ import re
 from src.scoutiq_recruitment_vocabulary import REGISTRY_ALIASES, METRIC_TERMS, AMBIGUOUS_RATES, UNSUPPORTED_TERMS
 
 from src.scoutiq_recruitment_context import contextual_roles
-from src.scoutiq_recruitment_concepts import attribute_concepts, UNMEASURED_QUALIFIED_CONCEPTS
+from src.scoutiq_recruitment_concepts import attribute_concepts, UNMEASURED_QUALIFIED_CONCEPTS, FOOTBALL_IDIOM_PHRASES
 from src.scoutiq_recruitment_semantics import expand_coordination, default_direction, concept_direction
 
 DEFAULT_REQUIRED_PERCENT = 20
@@ -110,7 +110,7 @@ def validate_plan(plan, roles, seasons, leagues, metrics):
 
 # Additional vocabulary: explicit aliases, not claims of tactical or physical ability.
 ROLE_EXTRA = {
- 'Goalkeeper':('goalie','goal keepers','goalkeepers','sweeper keeper','sweeper keepers'),
+ 'Goalkeeper':('goalie','goal keepers','goalkeepers','sweeper keeper','sweeper keepers','sweeper goalkeeper','sweeper goalkeepers','sweeper goalie','sweeper goalies','ball playing goalkeeper','ball playing keeper'),
  'Centre-back':('centre backs','center backs','centreback','centerback','central defenders','ball playing defender','ball playing centre back','ball playing center back','stopper centre back'),
  'Full-back':('full backs','fullbacks','left backs','right backs','inverted fullback','inverted full back'),
  'Wide defensive role':('wing backs','wingbacks','wide defender','wide defenders'),
@@ -479,7 +479,17 @@ def offline_plan(query, roles, seasons, league_labels, metrics, *, previous=None
         plan['role']=inferred[0] if len(inferred)==1 and inferred[0] in roles else None
         if plan['role'] is None: note('Conflicting or unavailable contextual role suggestions; choose a recorded role manually.')
         else: note(f'Contextual role suggestion: {plan["role"]}. The requested tactical positioning is not directly measured; confirm this recorded-role proxy.')
-    elif previous is None: note('Choose exactly one recorded position; no unique role identified.')
+    elif previous is None:
+        # Broad defender requests are common in scouting conversations. Suggest
+        # centre-back only for a leading target noun, not a defender mentioned
+        # inside a tactical predicate or a negated/alternative request.
+        generic = re.match(r"^(?:(?:i am looking for|i need|i want|we need|we want|looking for|searching for|find me|find|give me|show me|need|want)\s+)?(?:a |an |the )?(?P<role>defenders?)\b", q)
+        if (generic and 'Centre-back' in roles and not rejected_roles
+                and not re.search(r'\b(?:or|either|rather than|instead of)\b', q)):
+            plan['role']='Centre-back'
+            rh.append((generic.start('role'),generic.end('role'),generic['role'],'Centre-back'))
+            note('Assumed Centre-back for “defender”; change the position if you mean a full-back or wing-back.')
+        else: note('Choose exactly one recorded position; no unique role identified.')
     rh.extend(rejected_roles)
     rh.extend(span for _,spans in proposals for span in spans)
     # Exact season notation, or explicit latest recorded season. Never infer current real season.
@@ -580,6 +590,11 @@ def offline_plan(query, roles, seasons, league_labels, metrics, *, previous=None
         # A negated or removal phrase must not become a positive preference.
         removal=bool(re.search(r'\b(?:remove|drop|ignore|forget|exclude)\s+(?:the\s+)?(?:metric\s+)?$',before))
         negated=bool(re.search(r'\b(?:not|no|without|avoid|don.t want)\s+(?:(?:good|high|low|strong|excellent)\s+)?$',before))
+        # Explicit negative verb constructions must not turn a football idiom
+        # into a positive preference (e.g. does not have good feet).
+        if normalize(phrase) in FOOTBALL_IDIOM_PHRASES:
+            negated = negated or bool(re.search(
+                r"\b(?:not|never|doesn.t|don.t|didn.t|isn.t|aren.t|can.t|cannot|won.t)\s+(?:(?:have|has|be|want|need|show|display|demonstrate)\s+)?$", before))
         if negated and not removal:
             note(f'Negated phrase “{phrase}” needs manual review; no new preference added.'); continue
         missing=[m for m in group if m not in metrics]; group=tuple(m for m in group if m in metrics)
@@ -600,6 +615,10 @@ def offline_plan(query, roles, seasons, league_labels, metrics, *, previous=None
         if len(group)+len(missing)>1:
             note(f'“{phrase}” maps to multiple statistical proxies; it does not establish tactical suitability or ability.')
             if p: note(f'Percentile threshold for “{phrase}” is ambiguous; new metrics use the default 20% per metric; review individual thresholds manually.'); p=None
+        elif normalize(phrase) in FOOTBALL_IDIOM_PHRASES:
+            if group==('aerial_success_pct_benchmark',) and re.search(r'\b(?:headers?|heading|headed)\b',normalize(phrase)):
+                note(f'“{phrase}” uses aerial-duel success as a proxy, not a header-only statistic.')
+            else: note(f'“{phrase}” uses a recorded statistical proxy, not a direct measure of technical or tactical ability.')
         elif len(group)==1 and group[0] in ('aerial_success_pct_benchmark','aerials_won_p90') and any(w in phrase for w in ('header','head')):
             note(f'“{phrase}” uses aerial-duel evidence as a proxy, not a header-only statistic.')
         elif normalize(phrase) in AMBIGUOUS_RATES:
