@@ -81,6 +81,6 @@ class AttributeConceptTests(unittest.TestCase):
         from pathlib import Path
         ui=(Path(__file__).resolve().parents[1]/'src/scoutiq_recruitment_assistant_ui.py').read_text()
         self.assertIn('for phrase, ids in GROUPS.items()',ui)
-        self.assertIn('Attribute proxies:',ui)
+        self.assertIn('Suggested statistics:',ui)
 
 if __name__=='__main__': unittest.main()

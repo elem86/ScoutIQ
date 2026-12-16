@@ -22,7 +22,7 @@ def _toggle(panel):
 
 def _error(exc):
     if isinstance(exc, ValueError): st.warning(str(exc))
-    else: st.warning(f'Shadow squad storage unavailable ({type(exc).__name__}). Check PostgreSQL and initialize the shadow squad table on the Shadow squads page. Other scouting tools remain available.')
+    else: st.warning(f'Shadow squad storage unavailable ({type(exc).__name__}). Check local workspace file access and disk space. Other scouting tools remain available.')
 
 
 def _open(panel, label):
@@ -151,3 +151,5 @@ def batch_add_button(results, key):
             try: updated=add_batch(plan,slot,picks,priority=priority)
             except ValueError as exc: _error(exc)
             else: _save(store,row,updated,panel,f'Added {len(picks)} targets to {row["name"]} — {slot}.')
+
+# scoutiq-standalone-sqlite-v1

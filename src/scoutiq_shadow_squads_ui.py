@@ -34,7 +34,7 @@ def pitch_figure(plan,available):
 def _error(exc):
     if isinstance(exc,ValueError): st.error(str(exc))
     elif type(exc).__name__=='UniqueViolation': st.error('A scenario with that name already exists.')
-    else: st.error(f'Squad workspace operation failed ({type(exc).__name__}). Check PostgreSQL, connection settings and permissions.')
+    else: st.error(f'Squad workspace operation failed ({type(exc).__name__}). Check local workspace file access and disk space.')
 
 
 def _refresh(message,selected=None):
@@ -99,14 +99,8 @@ def shadow_page(profiles,root,picker,open_profile,save_profile_button):
     st.caption('Build your squad plans using recorded player profiles. This is not a current registered squad or a check of transfer availability.')
     store=SquadStore()
     if '_shadow_message' in st.session_state: st.success(st.session_state.pop('_shadow_message'))
-    with st.expander('Database setup'):
-        st.caption('Uses the same local PostgreSQL connection as Watchlists. Initializes a separate scenario table; existing data is preserved.')
-        if st.button('Initialize shadow squad table',key='shadow_init'):
-            try: store.initialize()
-            except Exception as exc: _error(exc)
-            else: _refresh('Shadow squad table is ready.')
     try: rows=store.lists()
-    except Exception as exc: _error(exc); st.info('Initialize the shadow squad table before first use.'); return
+    except Exception as exc: _error(exc); return
     with st.form('shadow_create'):
         a,b=st.columns(2); name=a.text_input('New scenario name',max_chars=100); formation=b.selectbox('Starting formation',list(FORMATIONS))
         if st.form_submit_button('Create squad scenario'):
@@ -227,3 +221,5 @@ def shadow_page(profiles,root,picker,open_profile,save_profile_button):
         save_profile_button(r,prefix+'_watchlist_save')
     st.download_button('Download squad plan (CSV)',export_csv(row['name'],plan),file_name='scoutiq_shadow_squad.csv',mime='text/csv',key=scope+'_export')
     st.caption('Local research only. Source rights unresolved; do not publish generated data.')
+
+# scoutiq-standalone-sqlite-v1

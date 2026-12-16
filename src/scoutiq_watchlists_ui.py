@@ -14,7 +14,7 @@ def report_error(exc):
     elif type(exc).__name__ == 'UniqueViolation':
         st.error('A watchlist with that name already exists.')
     else:
-        st.error(f'Watchlist database operation failed ({type(exc).__name__}). Check PostgreSQL, connection settings, and schema permissions. Other scouting pages remain available.')
+        st.error(f'Watchlist database operation failed ({type(exc).__name__}). Check local workspace file access and disk space. Other scouting pages remain available.')
 
 
 def flash(message):
@@ -28,20 +28,10 @@ def watchlists_page(engine, profiles, picker, open_profile, raw_loader, usage_lo
     store = WatchlistStore()
     if '_watchlist_flash' in st.session_state:
         st.success(st.session_state.pop('_watchlist_flash'))
-    with st.expander('Database setup', expanded=False):
-        st.caption('Start local PostgreSQL. Connection uses PGHOST, PGPORT, PGDATABASE, PGUSER and libpq credentials (e.g. PGPASSWORD). Defaults: localhost:5432, scoutiq, postgres. No password is saved by ScoutIQ.')
-        if st.button('Initialize watchlist tables', key='wl_init'):
-            try:
-                store.initialize()
-            except Exception as exc:
-                report_error(exc)
-            else:
-                flash('Watchlist schema is ready.')
     try:
         lists = store.lists()
     except Exception as exc:
         report_error(exc)
-        st.info('First use: configure your PostgreSQL connection, then open Database setup and initialize the watchlist tables.')
         return
     with st.form('wl_create'):
         name = st.text_input('New watchlist name', max_chars=100)
@@ -170,3 +160,5 @@ def watchlists_page(engine, profiles, picker, open_profile, raw_loader, usage_lo
     st.button('Open advanced comparison', disabled=len(group)<2,
               on_click=request_group_comparison, args=(st.session_state, group),
               key=f'wl_group_compare_{entry_id}')
+
+# scoutiq-standalone-sqlite-v1

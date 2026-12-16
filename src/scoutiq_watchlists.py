@@ -1,7 +1,8 @@
-"""Local PostgreSQL watchlists. No writes to the analytical schema or artifacts."""
+"""Local SQLite watchlists (legacy PostgreSQL connector for migration). No writes to the analytical schema or artifacts."""
 from pathlib import Path
 import operator
 import os
+from src.scoutiq_workspace import connect_workspace, initialize_workspace
 
 PRIORITIES = ('Low', 'Normal', 'High')
 STATUSES = ('Monitoring', 'Further scouting', 'Under review', 'Shortlisted', 'Rejected')
@@ -70,8 +71,8 @@ def connect_postgres():
 
 
 class WatchlistStore:
-    """One short transaction per operation; psycopg context commits or rolls back."""
-    def __init__(self, connect=connect_postgres):
+    """One short transaction per operation; default storage is SQLite."""
+    def __init__(self, connect=connect_workspace):
         self.connect = connect
 
     def _run(self, sql, params=(), fetch=None):
@@ -85,6 +86,8 @@ class WatchlistStore:
                 return cur.rowcount
 
     def initialize(self):
+        if self.connect is connect_workspace:
+            return initialize_workspace()
         with self.connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(SCHEMA_FILE.read_text(encoding='utf-8'))
@@ -131,3 +134,5 @@ class WatchlistStore:
     def remove(self, list_id, entry_id):
         return self._run('DELETE FROM scoutiq_recruitment.entries WHERE watchlist_id=%s AND id=%s',
                          (positive_int(list_id),positive_int(entry_id)))
+
+# scoutiq-standalone-sqlite-v1

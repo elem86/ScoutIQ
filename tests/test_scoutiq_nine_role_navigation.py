@@ -68,7 +68,14 @@ class ProfileNavigationTests(unittest.TestCase):
         main=ast.get_source_segment(src,methods['main'])
         self.assertIn('on_change=on_position_selected',full)
         self.assertNotIn('View selected position',full)
-        self.assertLess(main.index('apply_requested_navigation(st.session_state)'),main.index("st.sidebar.radio('Navigation'"))
+        self.assertIn('page = sidebar_navigation()',main)
+        nav_path=Path(__file__).resolve().parents[1]/'src/scoutiq_navigation_ui.py'
+        nav_src=nav_path.read_text(encoding='utf-8-sig')
+        nav_methods={n.name:ast.get_source_segment(nav_src,n) for n in ast.parse(nav_src).body if isinstance(n,ast.FunctionDef)}
+        sidebar=nav_methods['sidebar_navigation']
+        self.assertLess(sidebar.index('sync_navigation(st.session_state)'),sidebar.index('st.sidebar.button('))
+        self.assertIn('apply_requested_navigation(state)',nav_methods['sync_navigation'])
+        self.assertNotIn("key='nav'",sidebar)
         self.assertNotIn("st.session_state['nav'] =",src)
 
 if __name__ == '__main__':

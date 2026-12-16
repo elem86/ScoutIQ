@@ -33,12 +33,7 @@ def _action(method,*args,success):
     except ValueError as exc: _flash('warning',str(exc))
     except Exception as exc:
         if getattr(exc,'sqlstate',None)=='23505': _flash('warning','A saved search with this name already exists. Choose a different name.')
-        else: _flash('error',f'Saved search operation failed ({type(exc).__name__}). Check the local PostgreSQL connection and initialization.')
-
-
-def _initialize(store):
-    try: store.initialize(); _flash('success','Saved search storage initialized.')
-    except Exception as exc: _flash('error',f'Initialization failed ({type(exc).__name__}). Check local PostgreSQL permissions and connection.')
+        else: _flash('error',f'Saved search operation failed ({type(exc).__name__}). Check local workspace file access and disk space.')
 
 
 def _rename_or_duplicate(store,template_id,duplicate):
@@ -98,13 +93,10 @@ def template_panel(profiles,raw):
         st.button('Load built-in template',key=PREFIX+'load_preset',on_click=_load,args=(presets[chosen],profiles,raw))
         st.divider()
         st.markdown('**Your saved searches**')
-        if not st.checkbox('Enable saved searches (local PostgreSQL)',key=PREFIX+'enabled'):
-            st.caption('Built-in templates work without a database. Enable local storage to save and manage your own searches.'); return None
         store=RecruitmentTemplateStore()
-        st.button('Initialize saved search storage',key=PREFIX+'initialize',on_click=_initialize,args=(store,))
         try: rows=store.lists()
         except Exception as exc:
-            st.warning(f'Saved searches unavailable ({type(exc).__name__}). Initialize the table once and check your PostgreSQL environment. Recruitment search still works.'); return None
+            st.warning(f'Saved searches unavailable ({type(exc).__name__}). Check local workspace file access and disk space. Recruitment search still works.'); return None
         if not rows:
             st.info('No saved searches yet. Configure a search below, then use Save current search.'); return rows
         by_id={int(r['id']):r for r in rows}
@@ -139,3 +131,5 @@ def save_panel(settings,rows):
             selected=st.selectbox('Replace settings of existing search',list(by_id),format_func=by_id.__getitem__,key=key)
             st.checkbox(f'Confirm replacing settings of {by_id[selected]}',key=PREFIX+f'confirm_update_{selected}')
             st.button('Update selected saved search',key=PREFIX+'update',on_click=_save,args=(store,settings,selected))
+
+# scoutiq-standalone-sqlite-v1
