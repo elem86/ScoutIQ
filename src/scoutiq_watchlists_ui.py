@@ -24,7 +24,7 @@ def flash(message):
 
 def watchlists_page(engine, profiles, picker, open_profile, raw_loader, usage_loader, root):
     st.title('Recruitment watchlists')
-    st.caption('Local single-user workspace. Save exact competition, season, player and recorded position; notes and priorities persist in PostgreSQL. No ML eligibility requirement.')
+    st.caption('Your local scouting workspace. Save players by league, season and position, along with your notes and priorities.')
     store = WatchlistStore()
     if '_watchlist_flash' in st.session_state:
         st.success(st.session_state.pop('_watchlist_flash'))
@@ -127,7 +127,7 @@ def watchlists_page(engine, profiles, picker, open_profile, raw_loader, usage_lo
     k=entry_key(entry)
     row = find_profile(profiles,k)
     if row is None:
-        st.warning('Saved profile no longer exists in the current local artefacts. Its snapshot and notes are retained; profile navigation is unavailable.')
+        st.warning('This saved player profile is unavailable in the current data. Your saved information and notes are retained.')
     else:
         st.button('Open player profile',on_click=open_profile,args=(k,),key='wl_open_profile')
         from src.scoutiq_shadow_quick_add_ui import quick_add_button
@@ -148,7 +148,7 @@ def watchlists_page(engine, profiles, picker, open_profile, raw_loader, usage_lo
         try: store.remove(list_id,entry_id)
         except Exception as exc: report_error(exc)
         else: flash('Profile removed.')
-    st.subheader('Compare shortlisted profiles')
+    st.subheader('Compare shortlisted players')
     if row is None:
         st.caption('Choose an available saved profile first.'); return
     same_role = {e['id']:entry_options[e['id']] for e in entries if e['id']!=entry_id and e['position']==entry['position'] and find_profile(profiles,entry_key(e)) is not None}
@@ -162,7 +162,7 @@ def watchlists_page(engine, profiles, picker, open_profile, raw_loader, usage_lo
     pair=compare_pair(k,entry_key(other))
     st.button('Open player comparison',on_click=request_comparison,args=(st.session_state,*pair),key='wl_compare')
     from src.scoutiq_advanced_comparison import request_group_comparison
-    st.markdown('**Advanced comparison (up to five profiles)**')
+    st.markdown('**Compare up to five players**')
     group_ids = st.multiselect('Add up to four same-position saved profiles', list(same_role),
                               format_func=same_role.__getitem__, max_selections=4,
                               key=f'wl_group_{entry_id}')

@@ -40,8 +40,8 @@ def original_diagnostics(root, release, role):
 
 
 def pca_page(engine, root, open_profile, save_profile_button):
-    st.title('PCA player maps')
-    st.caption('Saved positional PCA coordinates and archetypes. Each point is an exact competition–season–player–position profile. PCA is a descriptive projection, not a talent or recruitment ranking.')
+    st.title('Playing-style map')
+    st.caption('Explore patterns in playing style. Each point is one player, position, league and season. Closer points can have similar statistical styles; this is not a player rating.')
     role = st.selectbox('Recorded position', list(engine.roles), key='pca_role')
     release = engine.role_table(role)
     try:
@@ -65,7 +65,7 @@ def pca_page(engine, root, open_profile, save_profile_button):
     x = left.selectbox('Horizontal playing-style dimension', pcs, format_func=readable, key=k+'_x')
     choices = [c for c in pcs if c != x]
     y = right.selectbox('Vertical playing-style dimension', choices, format_func=readable, key=k+'_y_'+x)
-    st.caption('Choose which statistical patterns to explore. Names show the two largest absolute PCA feature coefficients; each dimension also combines other statistics. Neither end means better performance.')
+    st.caption('Choose which football traits to explore. Axis names describe the strongest statistical influences; neither end means better performance.')
     if descriptions:
         with st.expander('What do the selected axes mean?', expanded=True):
             for col, c in zip(st.columns(2), (x, y)):
@@ -99,7 +99,7 @@ def pca_page(engine, root, open_profile, save_profile_button):
         age_on = b.checkbox('Limit season-start age', key=k+'_age_on')
         age = b.number_input('Maximum age', min_value=15, max_value=60, value=23, key=k+'_age') if age_on else None
         ended = c.checkbox('Exclude known ended careers', value=False, key=k+'_ended')
-        st.caption('Empty selections show no profiles. An age filter excludes unknown ages and uncertain age ranges that extend past the limit.')
+        st.caption('Choose filters to display players. Age limits exclude unknown ages and estimates that may exceed the limit.')
     filtered = filter_profiles(release, seasons=selected_seasons, leagues=selected_leagues,
         splits=selected_splits, clusters=selected_clusters, min_minutes=int(mins), max_age=age, exclude_ended=ended)
     if filtered.empty:
@@ -111,7 +111,7 @@ def pca_page(engine, root, open_profile, save_profile_button):
     a.metric('Plotted profiles', f'{len(data):,}')
     b.metric('Distinct players', f'{data.player_id.nunique():,}')
     c.metric('Represented archetypes', data.cluster_id.nunique())
-    st.caption(f'{len(data):,} of {len(filtered):,} filtered profiles plotted. Profiles without finite coordinates are omitted. Only complete-case ML profiles are eligible for this map.')
+    st.caption(f'{len(data):,} of {len(filtered):,} filtered profiles plotted. Profiles without finite coordinates are omitted. Only players with complete model statistics appear on this map.')
     color = st.radio('Color points by', ['Archetype','Competition','Model population'], horizontal=True, key=k+'_color')
     search = st.text_input('Find players to highlight or inspect', key=k+'_search')
     candidates = data.loc[data.player.astype('string').str.contains(search.strip(),case=False,regex=False,na=False)] if search.strip() else data
@@ -133,20 +133,20 @@ def pca_page(engine, root, open_profile, save_profile_button):
     fig = scatter_figure(data, x, y, color={'Archetype':'archetype','Competition':'comp','Model population':'split'}[color],
                          highlights=highlights, variance=variance, axis_labels={c:d['label'] for c,d in descriptions.items()})
     st.plotly_chart(fig, width='stretch', config=CONFIG, key=k+'_chart')
-    st.caption('Zoom or pan to explore; use the camera icon for a local PNG. Points close in two dimensions are not necessarily close in the full similarity space. Clusters may overlap in this projection.')
+    st.caption('Zoom or pan to explore, or save a chart image. Nearby players on this map may differ in other statistics; playing-style groups can overlap.')
     chosen = st.selectbox('Inspect a plotted profile', list(opts), index=None, format_func=opts.__getitem__, key=ikey)
     if chosen is not None and chosen in opts:
         row = next(r for _,r in candidates.iterrows() if profile_key(r)==chosen)
         a,b = st.columns(2)
         with a: st.button('Open player profile', on_click=open_profile, args=(chosen,), key=k+'_open')
         with b: save_profile_button(row, k+'_save')
-    st.subheader('Archetype distribution in the displayed map')
+    st.subheader('Playing styles in this view')
     summary = cluster_summary(data)
     st.dataframe(summary.rename(columns={'cluster_id':'Cluster','archetype':'Archetype','profiles':'Profiles',
         'distinct_players':'Distinct players','median_minutes':'Median positional minutes','profile_share_pct':'Profile share (%)'}),
         hide_index=True,width='stretch',column_config={'Profile share (%)':st.column_config.NumberColumn(format='%.1f')})
-    st.caption('Shares count records, not unique players. The same player can appear in several seasons or competitions.')
-    with st.expander('Original PCA variance and feature weights', expanded=False):
+    st.caption('Shares count player profiles. A player may appear in several seasons or leagues.')
+    with st.expander('Technical details · PCA and feature weights', expanded=False):
         if diagnostics is None:
             st.warning('Original training artifacts or consistency checks are unavailable. The verified saved map remains usable; no estimated loadings are substituted.')
             st.caption(diagnostic_error or 'Diagnostic unavailable.')

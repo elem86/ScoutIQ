@@ -18,8 +18,8 @@ def metric_name(m):
 
 
 def recruitment_criteria_page(profiles, raw, open_profile, save_profile_button):
-    st.title('Recruitment search')
-    st.caption('Discover players by statistical performance, without choosing a reference player. All recorded positions are eligible for descriptive scouting.')
+    st.title('Search by statistics')
+    st.caption('Find players who meet your football requirements, without choosing a reference player.')
     if raw is None or profiles.empty:
         st.warning('Full recorded-position data is unavailable. Restore local feature artifacts to use this page.'); return
     scope=st.radio('Position scope',['Single position','Multiple positions'],horizontal=True,key='recruitment_position_scope')
@@ -41,18 +41,18 @@ def recruitment_criteria_page(profiles, raw, open_profile, save_profile_button):
     max_age=b.number_input('Maximum age',min_value=15,max_value=50,value=23,key='criteria_age',disabled=not age) if age else None
     exclude=c.checkbox('Exclude known ended careers',value=True,key='criteria_exclude')
     distinct=c.checkbox('One result per player',value=True,key='criteria_distinct')
-    if age: st.caption('Age filter requires an accepted age or an estimated upper bound at or below the limit; unknown ages are excluded.')
+    if age: st.caption('Age limits exclude unknown ages and estimates that may exceed the limit.')
     options=available_metrics(raw,role,season)
-    if not options: st.info('No finite statistics are available in this position and season.'); return
-    mode=st.radio('Search mode',['Statistical leaderboard','Custom recruitment criteria','Weighted recruitment fit'],horizontal=True,key='criteria_mode')
+    if not options: st.info('No usable statistics for this position and season.'); return
+    mode=st.radio('Search mode',['Statistical leaderboard','Custom recruitment criteria','Weighted recruitment fit'],horizontal=True,key='criteria_mode',format_func=lambda v: {'Statistical leaderboard':'Top performers','Custom recruitment criteria':'Must-have qualities','Weighted recruitment fit':'Must-haves & preferences'}[v])
     context=f'{role}_{season}'
     def label(m): return f'{metric_name(m)} · {METRICS[m][0].replace("_"," ")}'
     default=next((m for m in ('progressive_passes_p90','saves_p90','xg_p90') if m in options),options[0])
     criteria=[]; preferences=[]
     weighted=mode=='Weighted recruitment fit'
     if mode=='Custom recruitment criteria' or weighted:
-        st.subheader('Required statistical characteristics')
-        st.caption('All requirements must be met (AND). Choose highest or lowest numeric values explicitly; a high percentile is not always better.')
+        st.subheader('Must-have qualities')
+        st.caption('Players must meet every requirement. Choose whether high or low values are desirable.')
         count=st.number_input('Number of requirements',min_value=0 if weighted else 1,max_value=8,value=0 if weighted else 2,key='weighted_required_count' if weighted else 'criteria_count')
         for i in range(int(count)):
             l,m,r=st.columns([3,2,1])
@@ -60,11 +60,11 @@ def recruitment_criteria_page(profiles, raw, open_profile, save_profile_button):
             direction=m.selectbox('Direction',['highest','lowest'],index=int(METRICS[feature][1]=='lower'),key=f'criterion_dir_{context}_{i}_{feature}')
             pct=r.number_input('Top/bottom %',min_value=1,max_value=100,value=10,step=5,key=f'criterion_pct_{context}_{i}')
             criteria.append(Criterion(feature,direction,pct))
-        fit=False if weighted else st.radio('Rank matching players by',['Mean directional percentile','Selected statistic'],horizontal=True,key='criteria_order')=='Mean directional percentile'
+        fit=False if weighted else st.radio('Rank matching players by',['Mean directional percentile','Selected statistic'],horizontal=True,key='criteria_order',format_func=lambda v: {'Mean directional percentile':'Overall match to requirements','Selected statistic':'One statistic'}[v])=='Mean directional percentile'
     else: fit=False
     if weighted:
-        st.subheader('Weighted preferences')
-        st.caption('Requirements above are mandatory. Preferences rank the remaining candidates. Importance is relative and normalized automatically. Choose direction explicitly; event volume is not ability.')
+        st.subheader('Preferred qualities')
+        st.caption('Rank the matching players by the qualities you prefer. Give more important qualities a higher weight.')
         n=st.number_input('Number of weighted metrics',min_value=1,max_value=min(8,len(options)),value=min(3,len(options)),key=f'weighted_count_{context}')
         for i in range(int(n)):
             a,b,c=st.columns([3,2,2])
@@ -77,11 +77,11 @@ def recruitment_criteria_page(profiles, raw, open_profile, save_profile_button):
             st.warning('Choose a different statistic for each weighted preference.'); return
         total=sum(p.weight for p in preferences)
         st.write('Normalized importance: '+ ' · '.join(f'{metric_name(p.metric)} {100*p.weight/total:.1f}%' for p in preferences))
-        st.caption('All weighted metrics must have valid evidence. Target-range utility is 100 inside the range and loses one point per percentile point outside it. Missing evidence is not scored as zero.')
+        st.caption('Ranking requires every preferred statistic. Target ranges give full credit inside the range and reduce credit by one point per percentile point outside it. Missing data is not treated as zero.')
     metric=st.selectbox('Ranking statistic' if not (fit or weighted) else 'Additional statistic to display' ,options,index=options.index(default),format_func=label,key=f'criteria_rank_{context}')
     direction=st.radio('Ranking direction',['highest','lowest'],index=int(METRICS[metric][1]=='lower'),horizontal=True,key=f'criteria_rank_direction_{context}_{metric}',disabled=fit or weighted)
-    st.caption('Percentiles: same position and season, all five covered leagues, 900+ positional minutes; at least 10 finite peers per metric. Candidate age, league and minute filters do not change this benchmark. Midrank ties can change how many players qualify; missing values never qualify for a requirement.')
-    if fit: st.caption('Mean directional percentile is an equal-weight descriptive ranking of your requirements, not a validated ability score or similarity distance.')
+    st.caption('Compare with same-position players that season across all five leagues (900+ minutes; 10 valid peers per statistic). Your filters do not change that comparison group. Ties affect the number who qualify; missing values do not qualify.')
+    if fit: st.caption('The ranking reflects your selected requirements equally. It is not an ability rating.')
     if any(METRICS[c.metric][0]=='season totals' for c in criteria) or any(METRICS[p.metric][0]=='season totals' for p in preferences) or METRICS[metric][0]=='season totals': st.caption('Totals favor players with more minutes. Use per-90 rates to compare different playing-time samples.')
     if saved_search_rows is not None:
         settings=capture_settings(role=role,season=season,leagues=leagues,min_minutes=mins,max_age=max_age,exclude_ended=exclude,distinct_players=distinct,top_k=top,mode=mode,criteria=criteria,preferences=preferences,metric=metric,direction=direction,rank_by_fit=fit)
@@ -92,11 +92,11 @@ def recruitment_criteria_page(profiles, raw, open_profile, save_profile_button):
     b.metric('Matching profiles',f"{audit['matching_profiles']:,}")
     c.metric('Ranked population',f"{audit['ranked_population']:,}")
     if weighted: st.caption(f"{audit['required_matches']:,} profiles meet all mandatory requirements; {audit['missing_weighted']:,} excluded because weighted percentile evidence is incomplete.")
-    with st.expander('Benchmark details'):
+    with st.expander('How players are compared'):
         st.write(f"{audit['benchmark_profiles']:,} positional profiles with 900+ minutes before per-metric missingness.")
         for m,n in audit['peer_counts'].items(): st.write(f'{metric_name(m)}: {n:,} finite peers'+(' — insufficient benchmark' if n<10 else ''))
     if results.empty:
-        st.info('No profiles meet these requirements. Try relaxing the percentile thresholds, choosing different metrics or reducing candidate restrictions.'); return
+        st.info('No players meet these requirements. Try a wider percentage range, different statistics or fewer restrictions.'); return
     table=results[['rank','player','profile_last_team','comp','minutes']].copy().rename(columns={'rank':'Rank','player':'Player','profile_last_team':'Club','comp':'Competition','minutes':'Minutes'})
     table['Competition']=table.Competition.map(league_label)
     table['Age']=results.apply(age_label,axis=1)
@@ -107,7 +107,7 @@ def recruitment_criteria_page(profiles, raw, open_profile, save_profile_button):
         table[metric_name(m)]=results[m].round(3)
         table[metric_name(m)+' · percentile']=results['pct__'+m].round(1)
     st.dataframe(table,hide_index=True,width='stretch')
-    st.caption('Low-minute rates can be volatile. Percentiles are numeric ranks, not ability grades. Recruitment results may include profiles without an ML archetype.')
+    st.caption('Stats from limited minutes can be misleading. Peer rankings are not ability ratings. Players without a playing-style assignment may appear.')
     from src.scoutiq_shadow_quick_add_ui import batch_add_button
     batch_add_button(results, 'single_role_recruitment')
     lookup={profile_key(r):profile_label(r) for _,r in results.iterrows()}
@@ -115,11 +115,11 @@ def recruitment_criteria_page(profiles, raw, open_profile, save_profile_button):
     if chosen is not None:
         row=next(r for _,r in results.iterrows() if profile_key(r)==chosen)
         if weighted:
-            st.subheader('Recruitment fit explanation')
+            st.subheader('Why this player fits')
             st.metric('Recruitment fit (0–100)',f'{row.weighted_fit:.1f}')
             total=sum(p.weight for p in preferences)
             st.dataframe([{'Metric':metric_name(p.metric),'Preference':p.direction if p.direction!='target' else f'{p.low:g}–{p.high:g}', 'Weight (%)':round(100*p.weight/total,1),'Percentile':round(row['pct__'+p.metric],1),'Preference utility':round(row['utility__'+p.metric],1),'Contribution (points)':round(row['contribution__'+p.metric],2)} for p in preferences],hide_index=True,width='stretch')
-            st.caption('Contributions add to the fit score before rounding. The score is relative to your selected criteria, not a probability, ability grade or similarity distance.')
+            st.caption('The score adds each quality’s contribution. It reflects your requirements, not a player rating or probability of success.')
         a,b=st.columns(2)
         with a: st.button('Open player profile',on_click=open_profile,args=(chosen,),key='criteria_open')
         with b: save_profile_button(row,'criteria_save')

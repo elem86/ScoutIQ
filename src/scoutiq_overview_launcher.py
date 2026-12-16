@@ -2,9 +2,9 @@
 from src.scoutiq_nine_role_navigation import REQUEST_KEY
 
 ACTIONS={
- 'Look up a player':('Player explorer','Explore player statistics, positions and career history.'),
+ 'Look up a player':('Player explorer','Explore player performance, positions and career history.'),
  'Find recruitment targets':('Recruitment search','Search for players by footballing requirements and preferences.'),
- 'Find similar players':('Similar players','Find statistical alternatives to a reference player.'),
+ 'Find similar players':('Similar players','Find players with a similar playing style.'),
  'Compare players':('Player comparison','Evaluate candidates alongside one another.'),
  'Review my watchlists':('Watchlists','Manage and review recruitment shortlists.'),
 }
@@ -24,4 +24,4 @@ def overview_launcher():
             st.caption(description)
             st.button('Continue to '+page,on_click=queue_action,args=(st.session_state,action),key='overview_continue',type='primary')
         else:
-            st.caption('Start with a task, or use the sidebar to explore all ScoutIQ features.')
+            st.caption('Choose a task or use the sidebar to explore ScoutIQ.')

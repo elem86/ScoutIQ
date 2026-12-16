@@ -38,23 +38,23 @@ def _editor(draft, revision, roles, seasons, league_labels, metric_labels, raw, 
     k=_PREFIX+str(revision)+'_'
     a,b=st.columns(2)
     role_options=[None,*roles]; season_options=[None,*seasons]
-    role=a.selectbox('Recorded position',role_options,index=role_options.index(draft['role']),format_func=lambda v:v or 'Choose position…',key=k+'role')
+    role=a.selectbox('Position',role_options,index=role_options.index(draft['role']),format_func=lambda v:v or 'Choose position…',key=k+'role')
     season=b.selectbox('Season',season_options,index=season_options.index(draft['season']),format_func=lambda v:_season_label(v,season_labels),key=k+'season')
-    leagues=st.multiselect('Candidate competitions (empty = all)',list(league_labels),default=draft['leagues'],format_func=league_labels.__getitem__,key=k+'leagues')
+    leagues=st.multiselect('Leagues (leave empty for all)',list(league_labels),default=draft['leagues'],format_func=league_labels.__getitem__,key=k+'leagues')
     a,b,c=st.columns(3)
-    limit_age=a.checkbox('Apply maximum season-start age',value=draft['max_age'] is not None,key=k+'age_enabled')
+    limit_age=a.checkbox('Set maximum age at season start',value=draft['max_age'] is not None,key=k+'age_enabled')
     age=a.number_input('Maximum age (inclusive)',min_value=15,max_value=60,value=draft['max_age'] or 22,step=1,disabled=not limit_age,key=k+'age')
-    minutes=b.number_input('Minimum recorded positional minutes',min_value=1,max_value=10000,value=draft['min_minutes'],step=50,key=k+'minutes')
+    minutes=b.number_input('Minimum minutes in position',min_value=1,max_value=10000,value=draft['min_minutes'],step=50,key=k+'minutes')
     count=c.number_input('Maximum results',min_value=1,max_value=100,value=draft['top_k'],step=1,key=k+'count')
     exclude=st.checkbox('Exclude players with known ended careers',value=st.session_state.get(_PREFIX+'draft_exclude',True),key=k+'exclude')
-    st.caption('Age is season-start age; unknown or insufficiently bounded ages are excluded when an age limit is applied. One result per player. The search is historical, not a live availability check.')
+    st.caption('Age is at season start; uncertain ages are excluded when an age limit is set. One result per player. Current availability is not checked.')
     available=[]
     if role and season:
         try: available=available_metrics(raw,role,season)
         except (ValueError,KeyError,TypeError) as e: st.warning('Metric coverage unavailable: '+str(e))
-    st.subheader('Statistical criteria and ranking preferences')
-    st.caption('New metrics default to the best 20% in the selected direction. All positive requirements must be met (AND). Set Required % to 0 to rank by a metric without filtering on it. Weighted fit ranks the matching candidates. Higher numeric values are not always better.')
-    n=int(st.number_input('Number of metrics',min_value=1,max_value=8,value=max(1,len(draft['features'])),step=1,key=k+'n'))
+    st.subheader('Player requirements & preferences')
+    st.caption('By default, players must be in the best 20% for each requirement. Set Required % to 0 to make it a preference instead. Higher values are not always better.')
+    n=int(st.number_input('Number of statistics',min_value=1,max_value=8,value=max(1,len(draft['features'])),step=1,key=k+'n'))
     features=[]; invalid=[]
     opts=[None,*metric_labels]
     def label(m):
@@ -63,12 +63,12 @@ def _editor(draft, revision, roles, seasons, league_labels, metric_labels, raw, 
     for i in range(n):
         old=draft['features'][i] if i<len(draft['features']) else dict(metric=None,direction='highest',weight=1,required_percent=DEFAULT_REQUIRED_PERCENT)
         a,b,c,d=st.columns([3,1.5,1,1.5])
-        m=a.selectbox(f'Metric {i+1}',opts,index=opts.index(old['metric']),format_func=label,key=k+f'm_{i}')
+        m=a.selectbox(f'Statistic {i+1}',opts,index=opts.index(old['metric']),format_func=label,key=k+f'm_{i}')
         # A newly selected metric must inherit its own default direction, not
         # the direction of the metric previously occupying this editor row.
         initial_direction=old['direction'] if m==old['metric'] else ('lowest' if m in DEFAULT_LOW else 'highest')
-        direction=b.selectbox(f'Direction {i+1}',['highest','lowest'],index=int(initial_direction=='lowest'),key=k+f'd_{i}_{m}')
-        weight=c.number_input(f'Weight {i+1}',min_value=1.,max_value=10.,value=float(old['weight']),step=1.,key=k+f'w_{i}')
+        direction=b.selectbox(f'Prefer {i+1}',['highest','lowest'],index=int(initial_direction=='lowest'),key=k+f'd_{i}_{m}')
+        weight=c.number_input(f'Importance {i+1}',min_value=1.,max_value=10.,value=float(old['weight']),step=1.,key=k+f'w_{i}')
         p=d.number_input(f'Required % {i+1}',min_value=0,max_value=100,value=int(old['required_percent']),step=5,key=k+f'p_{i}')
         if m is None: invalid.append(f'Choose metric {i+1}.')
         elif role and season and m not in available: invalid.append(f'{metric_labels[m]} is unavailable in the selected role/season.')
@@ -80,8 +80,8 @@ def _editor(draft, revision, roles, seasons, league_labels, metric_labels, raw, 
 
 
 def assistant_page(profiles, raw, open_profile, save_profile_button):
-    st.title('Natural-language recruitment assistant')
-    st.caption('Describe your recruitment requirements. Review and edit the interpreted search before ScoutIQ calculates candidates with its existing statistical engine.')
+    st.title('Describe your recruitment target')
+    st.caption('Describe the player you need. Review the suggested criteria, then find matching players.')
     if raw is None or profiles.empty:
         st.warning('The local recorded-position catalogue is unavailable. Restore the source artifacts first.'); return
     roles=[r for r in ROLES if r in set(profiles[ROLE].dropna().astype(str))]
@@ -93,13 +93,13 @@ def assistant_page(profiles, raw, open_profile, save_profile_button):
     metrics={m:metric_name(m) for m in METRICS}
     for m,label in [('goal_assists_p90','Goals + assists / 90'),('goal_assists','Goals + assists (season total)')]:
         if m in metrics: metrics[m]=label
-    st.caption('Fully offline football-language interpreter. No Ollama, API, model download or internet connection is needed. Review all proposed filters before searching.')
+    st.caption('Works offline. Check the proposed criteria before searching.')
     with st.expander('Example queries and follow-up commands'):
         for example in EXAMPLES: st.write(example)
         st.write('Follow-ups: Increase the minimum minutes to 1,800; include the Bundesliga; remove key passes; prioritise progressive passing; no age limit; all leagues.')
-        st.caption('One recorded position and season per search. Descriptive phrases map to editable event-based proxies, not direct assessments of ability.')
+        st.caption('Search one position and season at a time. Football qualities are translated into editable statistics, not direct ability ratings.')
     with st.expander('Supported football terminology (searchable reference)'):
-        st.caption('The interpreter accepts natural phrases; these are examples, not required exact wording. Unqualified output normally uses per-90 rates. Explicit totals are different. Bare dribbling rate is interpreted as success percentage, not volume; check the proposed metric.')
+        st.caption('Use your own football wording. By default, counts are per 90 minutes. Dribbling rate means success percentage unless you specify volume or totals.')
         term=st.text_input('Filter terminology or statistic',key=_PREFIX+'glossary_filter').strip().lower()
         glossary=[]
         for m,phrases in METRIC_TERMS.items():
@@ -115,17 +115,17 @@ def assistant_page(profiles, raw, open_profile, save_profile_button):
             proxy_label='; '.join(('Lower ' if m in DEFAULT_LOW else 'Higher ')+metrics[m] for m in ids)
             matching=[p for p in phrases if term in p.lower()] if term else phrases[:5]
             if matching or (term and term in proxy_label.lower()):
-                glossary.append({'Statistic':'Attribute proxies: '+proxy_label,'Example phrases':'; '.join(matching or phrases[:5])})
+                glossary.append({'Statistic':'Suggested statistics: '+proxy_label,'Example phrases':'; '.join(matching or phrases[:5])})
         for role,phrases in ROLE_EXAMPLES:
             if not term or term in role.lower() or term in phrases.lower(): glossary.append({'Statistic':role+' (suggested role)','Example phrases':phrases})
         if glossary: st.dataframe(glossary,hide_index=True,width='stretch')
         else: st.info('No matching glossary examples. Try a related word, or choose a statistic manually.')
     prior=st.session_state.get(_PREFIX+'edited')
-    follow=st.checkbox('Refine the last valid edited search',value=False,disabled=not prior,key=_PREFIX+'follow_offline')
+    follow=st.checkbox('Refine previous search',value=False,disabled=not prior,key=_PREFIX+'follow_offline')
     if not prior: follow=False
     query=st.text_area('What type of player are you looking for?',height=130,max_chars=2000,placeholder=EXAMPLES[0],key=_PREFIX+'query')
     a,b=st.columns(2)
-    interpret=a.button('Interpret recruitment request',type='primary',disabled=not query.strip(),key=_PREFIX+'interpret')
+    interpret=a.button('Understand my request',type='primary',disabled=not query.strip(),key=_PREFIX+'interpret')
     manual=b.button('Start with manual settings',key=_PREFIX+'manual')
     if interpret or manual:
         try:
@@ -148,7 +148,7 @@ def assistant_page(profiles, raw, open_profile, save_profile_button):
     try: validate_plan(draft,roles,seasons,leagues,metrics)
     except ValueError:
         st.warning('The previous plan is incompatible with the loaded catalogue. Interpret the query again.'); return
-    st.subheader('Review interpreted search')
+    st.subheader('Review player requirements')
     st.write('Interpreted request:',st.session_state.get(_PREFIX+'draft_query',''))
     history=st.session_state.get(_PREFIX+'query_history',[])
     if len(history)>1:
@@ -162,10 +162,12 @@ def assistant_page(profiles, raw, open_profile, save_profile_button):
     routine=[w for w in draft['warnings'] if w.startswith(routine_prefixes)]
     important=[w for w in draft['warnings'] if not w.startswith(routine_prefixes)]
     if important: st.warning('\n\n'.join(important))
-    if routine: st.caption(' '.join(routine))
+    if routine:
+        with st.expander('Search assumptions & defaults'):
+            st.caption(' '.join(routine))
     if draft['features']:
-        st.caption('Recognized statistics: '+ '; '.join(metrics[f['metric']]+' ('+f['direction']+')' for f in draft['features']))
-    st.caption('Confirm that all requested conditions are represented. The interpreter can misunderstand a phrase or omit a condition; unsupported requirements must be checked outside ScoutIQ. No player is selected by the interpreter.')
+        st.caption('Suggested statistics: '+ '; '.join(metrics[f['metric']]+' ('+f['direction']+')' for f in draft['features']))
+    st.caption('Check that all your requirements are included. ScoutIQ may misunderstand wording; assess qualities that are not measured through other scouting evidence.')
     plan,available,exclude,invalid=_editor(draft,st.session_state.get(_PREFIX+'revision',0),roles,seasons,leagues,metrics,raw,season_labels)
     if invalid:
         for reason in invalid: st.warning(reason)
@@ -175,26 +177,26 @@ def assistant_page(profiles, raw, open_profile, save_profile_button):
     st.session_state[_PREFIX+'edited']=plan
     st.session_state[_PREFIX+'edited_exclude']=exclude
     sig=_fingerprint(plan,exclude)
-    if st.button('Approve criteria and search players',type='primary',key=_PREFIX+'execute'):
+    if st.button('Find matching players',type='primary',key=_PREFIX+'execute'):
         st.session_state.pop(_PREFIX+'results',None)
         try:
-            with st.spinner('Calculating validated statistical search…'):
+            with st.spinner('Finding matching players…'):
                 results,audit=run_plan(plan,raw,profiles,available,exclude_ended=exclude)
             st.session_state[_PREFIX+'results']=(sig,results,audit)
         except (ValueError,KeyError,TypeError,RuntimeError) as e:
             st.error('Search failed: '+str(e)); return
     saved=st.session_state.get(_PREFIX+'results')
     if not saved or saved[0]!=sig:
-        st.info('Approve the current settings to calculate results. Edited criteria invalidate previous results.'); return
+        st.info('Select Find matching players to run this search. Changes require a new search.'); return
     _,results,audit=saved
     st.subheader('Recruitment results')
     a,b,c=st.columns(3)
-    a.metric('Candidate profiles',audit['candidates']); b.metric('Mandatory matches',audit['required_matches']); c.metric('Ranked population',audit['ranked_population'])
-    st.caption(f"{audit['missing_weighted']} profiles lacked complete weighted evidence. Benchmarks use the same role and season, all covered competitions, and 900+ minutes. At least ten valid peers per metric are required.")
-    with st.expander('Benchmark peer counts'):
+    a.metric('Players considered',audit['candidates']); b.metric('Meet requirements',audit['required_matches']); c.metric('Ranked profiles',audit['ranked_population'])
+    st.caption(f"{audit['missing_weighted']} profiles lack statistics needed for ranking. Compared with same-position peers that season (900+ minutes across covered leagues; at least 10 valid peers per statistic).")
+    with st.expander('How many players are compared?'):
         st.dataframe([{'Statistic':metrics[m],'Valid peers':n} for m,n in audit['peer_counts'].items()],hide_index=True,width='stretch')
     if results.empty:
-        st.info('No candidates satisfy the approved criteria and evidence requirements. Edit the settings; filters are never automatically relaxed.'); return
+        st.info('No players meet all requirements with enough data. Try relaxing your filters; ScoutIQ never changes them automatically.'); return
     table=results[['rank','player','profile_last_team','comp','minutes']].copy().rename(columns={'rank':'Rank','player':'Player','profile_last_team':'Club','comp':'Competition','minutes':'Minutes'})
     table['Competition']=table.Competition.map(league_label)
     table['Age']=results.apply(age_label,axis=1)
@@ -203,14 +205,14 @@ def assistant_page(profiles, raw, open_profile, save_profile_button):
     for f in plan['features']:
         m=f['metric']; table[metrics[m]]=results[m].round(3); table[metrics[m]+' · numeric percentile']=results['pct__'+m].round(1)
     st.dataframe(table,hide_index=True,width='stretch')
-    st.caption('Fit is the weighted average of directional percentile utilities, not player ability, an AI prediction or a guarantee of suitability.')
+    st.caption('Fit shows how closely players meet your statistical preferences. It is not an ability rating or a transfer recommendation.')
     st.download_button('Download recruitment results (CSV, private)',table.to_csv(index=False).encode('utf-8'),file_name='scoutiq_recruitment_assistant_results.csv',mime='text/csv',key=_PREFIX+'csv')
     batch_add_button(results,_PREFIX+'batch_'+sig)
     lookup={profile_key(r):profile_label(r) for _,r in results.iterrows()}
     chosen=st.selectbox('Inspect a candidate',list(lookup),index=None,format_func=lookup.__getitem__,key=_PREFIX+'chosen_'+sig)
     if chosen is not None:
         row=next(r for _,r in results.iterrows() if profile_key(r)==chosen)
-        st.write('Why this candidate ranked here')
+        st.write('Why this player ranks here')
         total=sum(f['weight'] for f in plan['features'])
         st.dataframe([{'Metric':metrics[f['metric']],'Value':round(float(row[f['metric']]),3),'Numeric percentile':round(float(row['pct__'+f['metric']]),1),'Direction':f['direction'],'Weight (%)':round(f['weight']/total*100,1),'Preference utility':round(float(row['utility__'+f['metric']]),1),'Contribution (points)':round(float(row['contribution__'+f['metric']]),2)} for f in plan['features']],hide_index=True,width='stretch')
         a,b=st.columns(2)

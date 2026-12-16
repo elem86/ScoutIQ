@@ -96,7 +96,7 @@ def _watchlist_candidates(role,available,prefix):
 
 def shadow_page(profiles,root,picker,open_profile,save_profile_button):
     st.title('Shadow squads & recruitment planning')
-    st.caption('Local planning workspace. Build alternative squads from exact recorded profiles; this is not a current registered roster or a transfer feasibility model.')
+    st.caption('Build your squad plans using recorded player profiles. This is not a current registered squad or a check of transfer availability.')
     store=SquadStore()
     if '_shadow_message' in st.session_state: st.success(st.session_state.pop('_shadow_message'))
     with st.expander('Database setup'):
@@ -153,7 +153,7 @@ def shadow_page(profiles,root,picker,open_profile,save_profile_button):
             else: _refresh('Scenario deleted.')
     cov=coverage(plan,available)
     a,b,c,d=st.columns(4); a.metric('First choices',f'{sum(x["First choice available"] for x in cov)}/11'); b.metric('Backups',f'{sum(x["Backup available"] for x in cov)}/11'); c.metric('Saved targets',sum(x['Targets'] for x in cov)); d.metric('High-priority slots',sum(x['Priority']=='High' for x in cov))
-    if any(x['Unavailable profiles'] for x in cov): st.warning('Some saved historical profiles are unavailable. Their snapshots are retained; they do not count as available depth.')
+    if any(x['Unavailable profiles'] for x in cov): st.warning('Some saved players are unavailable in the current data. Their saved details remain, but they do not count towards squad depth.')
     st.plotly_chart(pitch_figure(plan,available),width='stretch',key=scope+'_pitch',config={'displaylogo':False,'toImageButtonOptions':{'filename':'shadow_squad','format':'png','scale':2}})
     st.caption('Green: available first choice. Amber: assignments exist without an available first choice. Grey: empty. Side-specific slots represent tactical locations, not verified left/right-foot or side eligibility.')
     st.subheader('Squad depth & recruitment gaps')
@@ -166,7 +166,7 @@ def shadow_page(profiles,root,picker,open_profile,save_profile_button):
         if st.form_submit_button('Save positional requirements'):
             _save(store,row,slot_notes(plan,slot,priority,req))
     st.button('Open recruitment search for this role',on_click=queue_recruitment,args=(st.session_state,role),key=prefix+'_search',disabled=not any(k[3]==role for k in available))
-    st.caption('Role is preselected; apply your written requirements using the existing recruitment filters. Notes do not automatically become statistical filters.')
+    st.caption('The position is already selected. Set your requirements in the recruitment search; notes do not automatically filter players.')
     keys=slot_comparison(plan,slot,available)
     st.button('Compare assigned profiles',on_click=request_group_comparison,args=(st.session_state,keys),disabled=len(keys)<2,key=prefix+'_compare')
     for t in TIERS:

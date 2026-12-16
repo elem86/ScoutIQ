@@ -19,10 +19,10 @@ def plot(fig,key):
 
 
 def visual_page(profiles,raw,open_profile,save_profile_button):
-    st.title('Visual analysis')
-    st.caption('Explore statistical relationships by recorded position and season. Each point is one competition-season-player-position profile, not a distinct player.')
+    st.title('Compare statistics')
+    st.caption('See how football statistics relate. Each point represents a player in a position, league and season.')
     if raw is None or profiles.empty:
-        st.info('Full descriptive scouting data is required.'); return
+        st.info('Full player statistics are required.'); return
     a,b,c=st.columns(3)
     role=a.selectbox('Position',sorted(profiles[ROLE].unique()),key='visual_role')
     seasons=profiles.loc[profiles[ROLE].eq(role),['season','season_start']].drop_duplicates().sort_values('season_start',ascending=False)
@@ -55,7 +55,7 @@ def visual_page(profiles,raw,open_profile,save_profile_button):
     candidates=filter_population(frame,leagues=leagues,min_minutes=mins,age_max=age_max,exclude_ended=ended)
     data=scatter_data(candidates,x,y,percentile=scale=='Percentiles',size=None if size=='None' else size)
     st.caption(f'{len(data):,} plotted profiles of {len(candidates):,} filtered candidates. Missing axis values or invalid bubble sizes are omitted. Percentile axes use the fixed 900+ minute same-role, same-season, all-league benchmark (at least 10 finite peers). Median lines describe the plotted candidates, not the benchmark.')
-    if data.empty: st.info('No comparable points; try changing filters or metrics.'); return
+    if data.empty: st.info('No comparable players; try different filters or statistics.'); return
     labels={profile_key(r):profile_label(r) for _,r in data.iterrows()}
     highlights=st.multiselect('Highlight profiles',list(labels),format_func=labels.__getitem__,max_selections=10,key=f'visual_highlights_{k}_{x}_{y}_{size}_{scale}')
     data['competition_label']=data.comp.map(league_label)
@@ -80,8 +80,8 @@ def extended_profile_panel(row,raw,profiles):
     options=available_metrics(raw,role,season)
     if not options: return
     key=profile_key(row); k='_'.join(map(str,key))
-    with st.expander('Complete percentile report & custom charts',expanded=False):
-        st.caption('Additional descriptive metrics; the existing scouting radar and similarity model remain unchanged. Higher numeric percentiles do not always indicate better performance.')
+    with st.expander('More statistics & custom charts',expanded=False):
+        st.caption('Explore more football statistics. Higher percentiles are not always better.')
         mode=st.radio('Benchmark',['All covered leagues','Selected leagues','Age group'],horizontal=True,key=f'extended_mode_{k}')
         peer_leagues=None; lo=hi=None
         if mode=='Selected leagues':
@@ -103,7 +103,7 @@ def extended_profile_panel(row,raw,profiles):
             st.markdown('**'+cat.replace('_',' ').title()+'**')
             t=table.loc[table.Category.eq(cat),['Feature','Value','Percentile','Benchmark n','Direction']].copy()
             st.dataframe(t,hide_index=True,width='stretch',column_config={'Value':st.column_config.NumberColumn(format='%.3f'),'Percentile':st.column_config.ProgressColumn(min_value=0,max_value=100,format='%.1f')})
-        st.caption('Totals favor more minutes. Direction is descriptive guidance, not a player-quality verdict. Missing statistics and insufficient peers stay blank.')
+        st.caption('Totals favor more playing time. Higher values are not always better. Missing statistics and comparisons stay blank.')
         eligible=table.loc[table.Percentile.notna(),'Feature ID'].tolist()
         if len(eligible)<3: st.info('At least three comparable metrics are required for a custom chart.'); return
         defaults=[m for m in SCOUTING_METRICS_BY_ROLE[role] if m in eligible][:8]

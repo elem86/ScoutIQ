@@ -25,7 +25,7 @@ def assessment_for_profile(root,row):
 
 
 def written_report_panel(root,row):
-    st.subheader('Written statistical scouting assessment')
+    st.subheader('Scouting assessment')
     try:
         assessment=assessment_for_profile(root,row)
     except (ReportUnavailable,OSError,ImportError,ValueError) as exc:
@@ -36,8 +36,8 @@ def written_report_panel(root,row):
     for name,label in SECTIONS:
         st.markdown('**'+label+'**')
         st.write(assessment.draft[name])
-    with st.expander('Supporting statistical evidence & interpretation rules'):
-        st.caption('Only metrics referenced by the stored interpretation are shown. Missing values are not zeros.')
+    with st.expander('Supporting statistics & methodology'):
+        st.caption('These are the statistics used in the assessment. Missing values stay blank.')
         if assessment.evidence:
             frame=pd.DataFrame(evidence_rows(assessment)).drop(columns=['Metric ID']).rename(columns={'Raw percentile':'Percentile (0–100)'})
             for col in ('Value','Percentile (0–100)','Peer n','Attempts','Successes'):
