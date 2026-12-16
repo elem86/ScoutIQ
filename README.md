@@ -18,6 +18,14 @@ The research snapshot covers seasons 2018/19–2025/26 where available. The repo
 
 Benchmarks use the same recorded role and season across covered leagues, generally with peers having at least 900 positional minutes and at least ten valid metric values. Percentiles are descriptive statistical ranks, not ability scores. No league-strength adjustment is implied. Position maps count recorded match roles, not in-match movement. Video-review prompts are suggestions rather than observed scouting findings.
 
+## Windows installation (full release candidate)
+
+Extract the local release ZIP to a new writable folder. Install 64-bit Python 3.14 if needed, run `Setup.bat` once (internet required for pip), then double-click `Launch_ScoutIQ.bat`. The application runs locally in your browser. No PostgreSQL server, Ollama or model training is needed at runtime. See [installation and clean-install testing](docs/RELEASE_INSTALL.md).
+
+The full local test archive includes the 25 audited runtime artifacts, including the matching deterministic report catalogue; it excludes private recruitment workspaces, raw inputs and unvalidated AI drafts. A plain Git checkout does not contain these ignored data files. Public redistribution rights remain subject to the limitations in [DATA_LICENSE.md](DATA_LICENSE.md).
+
+<!-- scoutiq-local-release-preparation -->
+
 ## Running locally (development checkout)
 
 Use a compatible Python virtual environment and install the project requirements. On Windows, from the project root:

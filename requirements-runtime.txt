@@ -1,0 +1,9 @@
+# Direct runtime dependencies pinned to the verified development inventory.
+# Transitive dependencies resolved by pip; clean Windows installation still to be tested.
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+streamlit==1.68.0
+plotly==6.9.0
+reportlab==5.1.3
+pillow==13.0.0
