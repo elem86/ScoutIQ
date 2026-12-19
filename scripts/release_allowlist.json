@@ -94,6 +94,11 @@
     "docs/RELEASE_INSTALL.md",
     "scripts/check_release_runtime.py",
     "scripts/audit_release_runtime.py",
-    "scripts/release_allowlist.json"
+    "scripts/release_allowlist.json",
+    "docs/screenshots/player-profile.webp",
+    "docs/screenshots/player-comparison.webp",
+    "docs/screenshots/recruitment-assistant.webp",
+    "docs/screenshots/shadow-squad.webp",
+    "docs/screenshots/scouting-report.webp"
   ]
 }

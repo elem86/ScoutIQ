@@ -23,7 +23,7 @@ Start local PostgreSQL with the same `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` 
 3. Pick a player from the catalogue, saved watchlists, or recorded club squad. The club pool reuses the team page's verified local fixture-scope loader; club minutes are shown for candidate selection. Assignment stores the exact competition/season/player/recorded-position profile and its snapshot. No player may occupy two assignments in a scenario, including historical profiles of the same person. Replace or remove the original assignment before moving the player. A club's recorded minutes are not the same as the full competition-season profile if transfers occurred.
 4. Open assigned profiles or send two to five available same-role assignments to Advanced Player Comparison. Launch Recruitment Search with the selected role preselected; written requirements are not converted into automatic statistical filters. Existing search settings should be checked before running it.
 5. Review depth and high-priority positions; unavailable profile snapshots are preserved but excluded from available depth. Change formation with explicit confirmation before dropping incompatible occupied/annotated slots, or duplicate a scenario to preserve the original. Shared slot IDs with the same role retain their assignments. No automatic reassignment or formation optimizer.
-6. Export CSV (all 55 slot/tier combinations, including empty slots) or PNG pitch using the Plotly toolbar. No PDF export in this version. Data is local only, not publishable while source rights remain unresolved.
+6. Export CSV (all 55 slot/tier combinations, including empty slots) or PNG pitch using the Plotly toolbar. No PDF export in this version.
 
 ## Limits
 

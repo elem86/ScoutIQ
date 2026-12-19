@@ -81,7 +81,7 @@ The release inventory confirmed all 25 known runtime artifacts, startup/source f
 | Clustering and similarity | Descriptive and role-specific, not ability or talent ranking. |
 | Deterministic NLP | Language coverage is finite; review the complete interpreted query and edit manually. |
 | Written reports | Statistical observations, not verified video observations; independent semantic/football evaluation incomplete. |
-| Public redistribution | Attribution documented; upstream authority remains unverified. The inventory and local release do not establish permission to publish. |
+| Public redistribution | Source attribution and third-party terms documented in `DATA_LICENSE.md`; release packaging and clean-install testing are separate. |
 
 Use ScoutIQ to generate and investigate shortlists, compare context-matched evidence and formulate questions for human scouting. Do not use one score as an automatic recruitment decision.
 
@@ -98,4 +98,4 @@ The notebook sequence documents data audit, cleaning, ETL, EDA, age enrichment, 
 - Notebook 03, `docs/etl_pipeline.md`, `src/scoutiq_workspace.py`, `scripts/migrate_recruitment_workspace.py`: development database, reconciliation, local storage and optional migration.
 - Root `README.md`, `DATA_LICENSE.md`, `RELEASE_INSTALL.md` and supplied local release inventory: current release policy and technical verification.
 
-Attribution: OpenPlay (Noah Bair), https://github.com/nlbair/openplay. Declared data terms CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. ScoutIQ code is MIT-licensed; third-party rights remain separate. See root `DATA_LICENSE.md` for the unresolved upstream rights caveat.
+Attribution: OpenPlay (Noah Bair), https://github.com/nlbair/openplay. Declared data terms CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. ScoutIQ code is MIT-licensed; third-party rights remain separate. See root `DATA_LICENSE.md` for source attribution and applicable terms.

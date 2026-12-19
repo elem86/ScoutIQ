@@ -24,4 +24,4 @@ Numeric percentiles use raw per-metric midranks from all five covered leagues in
 7. Open a result and save a result to an existing watchlist; restart and verify persistence.
 8. Confirm unchanged Similar Players rankings and previous application behavior.
 
-The new pure search module and UI do not write analytical artifacts, change the similarity engine or migrate PostgreSQL. Source rights unresolved; local research only, no public deployment or sharing player-level data. Browser, full real feature artifacts and live PostgreSQL were not available in the build environment. Local acceptance required. Independent scouting evaluation remains deferred.
+The new pure search module and UI do not write analytical artifacts, change the similarity engine or migrate PostgreSQL. Browser, full real feature artifacts and live PostgreSQL were not available in the build environment. Local acceptance required. Independent scouting evaluation remains deferred.

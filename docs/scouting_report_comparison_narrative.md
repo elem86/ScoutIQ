@@ -4,4 +4,4 @@ On Player Comparison > Export player comparison (PDF), the new checked-by-defaul
 
 Detailed watchlist PDFs retain the opening shortlist index, then all individual player reports in saved order, followed by same-position group comparisons, saved observations and methodology. Compact exports remain unchanged. No changes to underlying statistics, models, report catalogues or database tables.
 
-Run `python -m unittest discover -s tests -p "test_scoutiq*.py" -v`. Reconstructed baseline plus five new tests: 196 tests run, 195 passed, one opt-in PostgreSQL test skipped. Browser and local real-data validation remain outstanding. Source rights remain unresolved; player-level generated artifacts must stay local.
+Run `python -m unittest discover -s tests -p "test_scoutiq*.py" -v`. Reconstructed baseline plus five new tests: 196 tests run, 195 passed, one opt-in PostgreSQL test skipped. Browser and local real-data validation remain outstanding. Keep generated artifacts outside the source-code repository.

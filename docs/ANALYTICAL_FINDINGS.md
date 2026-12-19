@@ -28,7 +28,7 @@ The original season-profile grain was `(comp, season, player_id)`. Later analysi
 
 The documented nine-role release design has 24,589 ML-ready records: 14,094 historical training, 2,628 standard holdout and 7,867 emerging profiles; 3,534 Winger records. These are expected release counts from `docs/nine_role_backend.md` and the Notebook 19A/19B design, not a fresh count from the local index in this documentation pass. The later written-report catalogue includes profiles beyond the ML-ready subset. Counts refer to records, not unique players.
 
-The uploaded release inventory confirmed 51,746 completed deterministic v2.1 report records, all 25 required runtime data artifacts present, matching startup fingerprints and matching report source signature. The artifacts total 503,497,392 bytes (503.5 MB decimal). This confirms catalogue availability and technical integrity, not independent football correctness or rights to redistribute.
+The uploaded release inventory confirmed 51,746 completed deterministic v2.1 report records, all 25 required runtime data artifacts present, matching startup fingerprints and matching report source signature. The artifacts total 503,497,392 bytes (503.5 MB decimal). This confirms catalogue availability and technical integrity, not independent football correctness.
 
 ## 3. Winger retrieval sensitivity: documented quantitative result
 
@@ -79,4 +79,4 @@ Decision: ship one deterministic evidence-linked assessment interface, not AI dr
 - `README.md`, `docs/report_quality_evaluation.md`, `docs/scouting_intelligence_v21.md`: report policy and quality-evaluation method.
 - Local `dist/scoutiq_release_inventory.json` supplied during release preparation: aggregate runtime and catalogue verification; not a file to commit.
 
-Data: OpenPlay (Noah Bair), declared CC BY 4.0 in upstream documentation; see `DATA_LICENSE.md`. Original release and upstream redistribution authority remain unverified. No player-level source data are included in this document.
+Data: OpenPlay (Noah Bair), declared CC BY 4.0 in upstream documentation; see `DATA_LICENSE.md`. No player-level source data are included in this document.

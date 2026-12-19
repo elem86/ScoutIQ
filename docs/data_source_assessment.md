@@ -22,7 +22,7 @@ The dataset has demonstrated strong technical suitability for player profiling, 
 
 The repository maintainer permits sharing and adapting the dataset with attribution. However, authorization from the original data provider has not been independently established.
 
-Public redistribution and application deployment using Openplay data remain subject to further clarification.
+OpenPlay source attribution and applicable dataset terms are recorded in `DATA_LICENSE.md`.
 
 ### Attribution
 
@@ -38,7 +38,7 @@ Reference: Pappalardo et al. (2019). A public data set of spatio-temporal match 
 
 ## Decision
 
-Openplay remains the preferred technical candidate, pending satisfactory clarification of upstream data usage rights.
+OpenPlay is the selected historical data source.
 
 If clarification cannot be obtained by December 5, 2026, Wyscout is the recommended alternative for the publicly deployed MVP.
 

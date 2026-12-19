@@ -1,6 +1,6 @@
 # ScoutIQ — Reusable ETL pipeline
 
-Source: Openplay (`data-v0.1.0`), Noah Bair, https://github.com/nlbair/openplay. Provisional local research use; upstream permission is unresolved. The pipeline does not publish or redistribute any datasets.
+Source: Openplay (`data-v0.1.0`), Noah Bair, https://github.com/nlbair/openplay. The pipeline does not publish or redistribute any datasets.
 
 ## Setup
 

@@ -30,7 +30,7 @@ The password is available to processes launched from this PowerShell session; it
 - Duplicate saves preserve existing notes/status. Priority (Low/Normal/High) and evaluation status are editable. Deleting a list cascades to its entries; explicit confirmation is required in the UI for deletion and removal.
 - Same-position pairs open the existing comparison view, including historical and low-minute profiles. The pinned pair bypasses the discovery minute filter. Clear the pinned pair to return to manual selection.
 - Uses short parameterized SQL transactions, not cached writes. Database connection is lazy and only needed on the Watchlists page. If PostgreSQL is unavailable, the existing five pages remain usable. The analytics engine, files and feature definitions are unchanged.
-- No authentication, multi-user isolation, full audit log, or migration framework in this local MVP. Name uniqueness is case-insensitive. Notes are not a substitute for independent scouting validation. Keep player data, notes and credentials private until usage rights are resolved.
+- No authentication, multi-user isolation, full audit log, or migration framework in this local MVP. Name uniqueness is case-insensitive. Notes are not a substitute for independent scouting validation. Keep private recruiting notes, personal workspaces and credentials out of shared repositories.
 
 ## Validation
 
@@ -58,7 +58,7 @@ Expected: 14 tests pass if database setup is correct. The complete suite normall
 - Repeat a known similarity search and a regular limited-minute comparison; both must be unchanged.
 - Verify the core pages are usable if the database is unavailable.
 
-Only commit source, tests, SQL and docs. No generated database dumps, notes, raw/processed data, credentials or player-level notebook outputs. Independent scouting validation and licensing remain deferred/unresolved.
+Only commit source, tests, SQL and docs. No generated database dumps, notes, raw/processed data, credentials or player-level notebook outputs. Independent scouting validation remains outstanding.
 
 ### Watchlist count refresh fix
 The active-watchlist dropdown displays names only, keyed by the existing database IDs.

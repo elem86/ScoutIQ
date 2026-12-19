@@ -33,7 +33,7 @@ Supported changes preserve unmentioned settings, including the separate career-e
 
 ## Separate Ollama report workflow
 
-Existing development-time report scripts, SQLite checkpoint, experimental AI drafts and v2.1 deterministic catalogue are not modified by this package. Ollama is optional for generating experimental report drafts only. Retain the separate resume signature fix if installed. No Ollama-refined report drafts are automatically approved or surfaced by this assistant. Do not commit or publish local player-level outputs or datasets; source rights remain unresolved.
+Existing development-time report scripts, SQLite checkpoint, experimental AI drafts and v2.1 deterministic catalogue are not modified by this package. Ollama is optional for generating experimental report drafts only. Retain the separate resume signature fix if installed. No Ollama-refined report drafts are automatically approved or surfaced by this assistant. Keep raw datasets and generated runtime artifacts outside the source-code repository.
 
 ## Acceptance
 

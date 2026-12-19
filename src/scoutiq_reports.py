@@ -30,7 +30,7 @@ AMBER = colors.HexColor('#BA650E')
 MUTED = colors.HexColor('#526566')
 LIGHT = colors.HexColor('#EAF4F1')
 GRID = colors.HexColor('#CFDDDB')
-NOTICE = 'Local research only. Source usage rights unresolved; do not publish or distribute player-level reports.'
+NOTICE = 'Historical data: OpenPlay (Noah Bair), CC BY 4.0 as declared upstream. Statistical decision support, not a video-based assessment.'
 BENCHMARK = ('Descriptive percentiles use the same recorded position and each player’s own season, '
              'all five covered competitions, and peers with at least 900 positional minutes. '
              'At least 10 finite peer values per metric; missing values are not zeros. '
@@ -117,7 +117,7 @@ def _build(title, kind, story):
         c.setFillColor(colors.white); c.setFont(bold,17); c.drawString(38,h-30,'ScoutIQ')
         c.setFont(normal,8); c.drawRightString(w-38,h-28,kind.upper())
         c.setStrokeColor(GRID); c.line(38,36,w-38,36)
-        c.setFont(normal,7); c.setFillColor(MUTED); c.drawString(38,23,'LOCAL RESEARCH  |  SOURCE RIGHTS UNRESOLVED')
+        c.setFont(normal,7); c.setFillColor(MUTED); c.drawString(38,23,'DATA: OPENPLAY (NOAH BAIR)  |  CC BY 4.0')
         c.drawRightString(w-38,23,f'{date.today().isoformat()}  •  {d.page}')
         c.restoreState()
     doc.build(story,onFirstPage=page,onLaterPages=page)

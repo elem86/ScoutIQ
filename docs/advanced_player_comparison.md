@@ -20,7 +20,7 @@ Base: `develop` after overview quick actions (PR #21). Install on `feature/advan
 - Validated equal-weight model RMS from reference for ML-ready pairs only; descriptive metric selection and percentile benchmark do not alter similarity distance.
 - Watchlist group navigation selects up to four other available same-position saved profiles; existing pair navigation remains available. No write to shortlist or database from comparison itself unless user explicitly saves a profile through the existing watchlist flow.
 - In-memory local CSV and PDF export; PDF includes identity, selected metrics, peer counts, reference gaps, RMS, notes, shared radar when 3–16 shared axes, optional original written assessment sections. Written assessment uses its original verified benchmark rather than recomputing text for a custom selection. PDF does not include all interactive bar charts or linked evidence appendix; existing pair and individual exports remain available for evidence detail.
-- No database migrations, new dependencies, data regeneration, training, or changes to models. Source data rights remain unresolved. Do not commit generated player-level exports or data.
+- No database migrations, new dependencies, data regeneration, training, or changes to models. Do not commit generated player-level exports or data.
 
 ## Acceptance checks
 

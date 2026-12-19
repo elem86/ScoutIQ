@@ -28,7 +28,7 @@ The installer inserts imports and two hooks in `src/scoutiq_criteria_ui.py` only
 - Loading is all-or-nothing: missing role, season, competition or metric prevents loading; no silent substitutions. The user may adjust the current controls and save a new search. A metric can be available but have too few finite benchmark peers; existing search warnings and missing-evidence rules still apply.
 - The search is recomputed, not a frozen snapshot of candidates. Results may change with updated data. Candidate filters do not alter the fixed same-role/same-season all-league benchmark. No minimum-age filter is added; the existing page supports maximum age only.
 - Data is stored as versioned JSONB in `scoutiq_recruitment.search_templates`, separate from watchlists and analytical tables. Names are case-insensitively unique. Initialization is additive. No player records, result tables, credentials, or local database dumps are stored in the package.
-- Local single-user design; no authentication or public deployment. The app does not require database access for ordinary recruitment search.
+- Local single-user design; no authentication or multi-user isolation. The app does not require database access for ordinary recruitment search.
 
 ## Acceptance
 

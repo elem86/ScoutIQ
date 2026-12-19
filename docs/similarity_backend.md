@@ -1,6 +1,6 @@
 # ScoutIQ similarity backend
 
-Local research only pending source rights clarification. No database writes, training, external requests or artifact exports. Keep generated artifacts and executed player-level notebook outputs out of Git.
+No database writes, training, external requests or artifact exports. Keep generated artifacts and executed player-level notebook outputs out of Git.
 
 ## Files and setup
 
@@ -37,7 +37,7 @@ result = engine.search(row.comp, row.season, row.player_id,
 
 RMS is the equal-weight root mean square standardized difference. Smaller is closer; distances are not comparable across roles or interpretable as percentages. Clusters are metadata, not hard filters. Contribution shares are not causal importance, and sum to zero for exact matches. The closest/largest labels follow notebook 13. MAE is diagnostic only, not the production search metric.
 
-Filter candidates by role, season start, minimum minutes, selected league codes and optional season-start age before retaining the latest eligible profile per player (highest minutes, then competition code for ties). Exclude the reference player across all seasons and leagues, and exclude known ended careers by default. Career status may be unknown. Age uses accepted age or valid estimated bounds; provisional dates are not used. Strict requires upper bound <= maximum; possible also permits lower bound <= maximum. Unknown or inconsistent bounds are excluded from age-filtered searches. The default search targets the 2025/26 observed season (season_start=2025), not the present date. Historical reference profiles can be compared with later candidate seasons; for as-of analysis explicitly set a ceiling. No silent relaxation or inferred availability. Manual football plausibility and source rights remain unresolved.
+Filter candidates by role, season start, minimum minutes, selected league codes and optional season-start age before retaining the latest eligible profile per player (highest minutes, then competition code for ties). Exclude the reference player across all seasons and leagues, and exclude known ended careers by default. Career status may be unknown. Age uses accepted age or valid estimated bounds; provisional dates are not used. Strict requires upper bound <= maximum; possible also permits lower bound <= maximum. Unknown or inconsistent bounds are excluded from age-filtered searches. The default search targets the 2025/26 observed season (season_start=2025), not the present date. Historical reference profiles can be compared with later candidate seasons; for as-of analysis explicitly set a ceiling. No silent relaxation or inferred availability. Independent football plausibility review remains outstanding.
 
 ## Acceptance
 

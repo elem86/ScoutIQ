@@ -57,7 +57,7 @@ def build_archive(root, names, destination):
     if destination.exists(): raise FileExistsError(f'Archive already exists: {destination}')
     tmp = destination.with_suffix('.partial')
     if tmp.exists(): raise FileExistsError(f'Remove stale partial archive: {tmp}')
-    manifest = {'scope':'Local clean-install candidate; not evidence of redistribution permission', 'created_utc':datetime.now(timezone.utc).isoformat(), 'files':[]}
+    manifest = {'scope':'Full-featured clean-install candidate', 'created_utc':datetime.now(timezone.utc).isoformat(), 'files':[]}
     try:
         with zipfile.ZipFile(tmp,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=True) as archive:
             for name in names:
@@ -97,7 +97,7 @@ def main():
         dest=build_archive(ROOT,names,ROOT/'dist'/f'ScoutIQ-v1.0-local-test-{stamp}.zip')
         print(f'Created: {dest}\nZIP size: {dest.stat().st_size/1e6:.1f} MB')
     else: print('Preview only. Run with --build to create the local test archive.')
-    print('No upload performed. Redistribution status remains documented in DATA_LICENSE.md.')
+    print('No upload performed. Data attribution and terms are documented in DATA_LICENSE.md.')
     return 0
 
 if __name__=='__main__':

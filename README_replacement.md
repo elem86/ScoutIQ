@@ -29,7 +29,7 @@ python -m streamlit run streamlit_app_v4.py
 
 The development checkout requires the matching local data, pretrained model/catalogue artifacts, and configured PostgreSQL databases for database-backed features. These are not automatically installed by Git clone. See the existing project documentation under `docs/` for data and analysis workflows. Do not put passwords, scout notes or private checkpoints in Git.
 
-The intended v1.0 distribution is one full-featured release with matching runtime assets, database initialization and simplified launch instructions, subject to verifying redistribution rights for those assets. A complete download-and-run package has not yet been released or clean-install tested.
+The intended v1.0 distribution is one full-featured release with matching runtime assets, database initialization and simplified launch instructions. A complete download-and-run package has not yet been released or clean-install tested.
 
 ## Data attribution
 
@@ -39,7 +39,7 @@ The upstream package documentation declares the data license as **Creative Commo
 
 Supporting upstream documentation: https://github.com/nlbair/openplay-py and https://github.com/nlbair/openplay-r.
 
-ScoutIQ modifies the source through cleaning, aggregation, feature engineering, positional profiling, statistical benchmarking, machine learning and generated narratives. ScoutIQ is not affiliated with or endorsed by OpenPlay or Noah Bair. The original release is presently unavailable; the exact snapshot license and upstream authority to redistribute its underlying data still need verification before publishing data or derived artifacts. See [DATA_LICENSE.md](DATA_LICENSE.md).
+ScoutIQ modifies the source through cleaning, aggregation, feature engineering, positional profiling, statistical benchmarking, machine learning and generated narratives. ScoutIQ is not affiliated with or endorsed by OpenPlay or Noah Bair. See [DATA_LICENSE.md](DATA_LICENSE.md) for source credits and applicable terms.
 
 ## License
 
