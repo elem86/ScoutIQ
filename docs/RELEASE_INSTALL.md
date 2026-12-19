@@ -1,6 +1,6 @@
 # ScoutIQ v1.0 — Windows clean-install candidate
 
-This is one full-featured local test distribution, using the real historical data and deterministic report catalogue, not synthetic/demo data. It is not a public release or confirmation of data redistribution permission. See `DATA_LICENSE.md`.
+This is one full-featured local test distribution, using the real historical data and deterministic report catalogue, not synthetic/demo data. It is a release candidate for installation testing. See `DATA_LICENSE.md` for data attribution and terms.
 
 ## Install and run
 
@@ -13,4 +13,4 @@ This is one full-featured local test distribution, using the real historical dat
 
 Use a fresh extracted folder and a fresh virtual environment. Stop PostgreSQL if it is safe to do so, exit Ollama, and test with the network disconnected after setup. Verify overview, player profile, reports and PDF export, comparisons, team/match history, position maps, playing-style maps, recruitment searches, saved searches, watchlist creation and notes, shadow squad assignment/edit, and persistence after restart. Check that the release has no personal workspace before first launch. If setup fails, preserve the error output.
 
-The package has not yet undergone this full clean-install test. Python and direct dependency versions come from the successful developer environment; transitive dependencies are resolved by pip and are not yet a fully locked dependency tree. The source inventory is static and the runtime check exercises only a sample of functionality. Optional portraits and unrelated research assets are not included in the audited runtime files. Do not publish the local candidate before addressing the documented data rights uncertainty.
+The package has not yet undergone this full clean-install test. Python and direct dependency versions come from the successful developer environment; transitive dependencies are resolved by pip and are not yet a fully locked dependency tree. The source inventory is static and the runtime check exercises only a sample of functionality. Optional portraits and unrelated research assets are not included in the audited runtime files. Complete clean-install testing before publishing a release package.

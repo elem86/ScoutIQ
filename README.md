@@ -12,6 +12,28 @@ ScoutIQ is an independent, offline-first football analytics project. It combines
 - Evidence-linked written statistical assessments and PDF exports.
 - A single evidence-linked scouting assessment per available player/competition/season/role, with consistent statistical PDF exports. No live language model required.
 
+## Application screenshots
+
+### Recruitment Assistant
+
+Describe the desired player in football language, review the interpreted statistical criteria, and rank eligible candidates. This example searches for centre-backs with strong ball progression.
+
+[![Recruitment Assistant — request, criteria and ranked results](docs/screenshots/recruitment-assistant.webp)](docs/screenshots/recruitment-assistant.webp)
+
+### Player analysis
+
+| Player profile | Player comparison |
+| --- | --- |
+| [![Role-specific player profile](docs/screenshots/player-profile.webp)](docs/screenshots/player-profile.webp) | [![Side-by-side player comparison](docs/screenshots/player-comparison.webp)](docs/screenshots/player-comparison.webp) |
+
+### Recruitment workspace and reports
+
+| Shadow squad | Scouting assessment |
+| --- | --- |
+| [![Shadow squad formation and depth](docs/screenshots/shadow-squad.webp)](docs/screenshots/shadow-squad.webp) | [![Evidence-linked scouting assessment](docs/screenshots/scouting-report.webp)](docs/screenshots/scouting-report.webp) |
+
+Screenshots show the local application using historical OpenPlay data. The recruitment image combines two captures of the same search without changing any values. Click a screenshot to enlarge it.
+
 ## Data and analytical coverage
 
 The research snapshot covers seasons 2018/19–2025/26 where available. The report-preparation run produced 51,746 player/competition/season/role statistical records and 10,775 readable AI drafts (one failed AI attempt). These are profile counts, not unique players. Screening flagged 9,197 AI drafts and did not flag 1,578. Flags are heuristics, not verified factual errors. Because semantic validation remains incomplete, the AI drafts are retained privately for research and excluded from the application and PDF exports. The application uses the existing deterministic v2.1 catalogue where exact matching assessments are available. Independent football validation remains outstanding.
@@ -22,7 +44,7 @@ Benchmarks use the same recorded role and season across covered leagues, general
 
 Extract the local release ZIP to a new writable folder. Install 64-bit Python 3.14 if needed, run `Setup.bat` once (internet required for pip), then double-click `Launch_ScoutIQ.bat`. The application runs locally in your browser. No PostgreSQL server, Ollama or model training is needed at runtime. See [installation and clean-install testing](docs/RELEASE_INSTALL.md).
 
-The full local test archive includes the 25 audited runtime artifacts, including the matching deterministic report catalogue; it excludes private recruitment workspaces, raw inputs and unvalidated AI drafts. A plain Git checkout does not contain these ignored data files. Public redistribution rights remain subject to the limitations in [DATA_LICENSE.md](DATA_LICENSE.md).
+The full local test archive includes the 25 audited runtime artifacts, including the matching deterministic report catalogue; it excludes private recruitment workspaces, raw inputs and unvalidated AI drafts. A plain Git checkout does not contain these ignored data files. See [DATA_LICENSE.md](DATA_LICENSE.md) for third-party attribution and terms.
 
 <!-- scoutiq-local-release-preparation -->
 
@@ -37,7 +59,7 @@ python -m streamlit run streamlit_app_v4.py
 
 The development checkout requires the matching local data and pretrained model/catalogue artifacts. Watchlists, shadow squads and saved searches use SQLite, automatically created under `data/processed/scoutiq_workspace.sqlite` on first use; no PostgreSQL service or password is required for those features. These are not automatically installed by Git clone. See the existing project documentation under `docs/` for data and analysis workflows. Do not put passwords, scout notes or private checkpoints in Git.
 
-The intended v1.0 distribution is one full-featured release with matching runtime assets, database initialization and simplified launch instructions, subject to verifying redistribution rights for those assets. A complete download-and-run package has not yet been released or clean-install tested.
+The intended v1.0 distribution is one full-featured release with matching runtime assets, database initialization and simplified launch instructions. A complete download-and-run package has not yet been released or clean-install tested.
 
 ## Existing recruitment workspace
 
@@ -51,7 +73,7 @@ The upstream package documentation declares the data license as **Creative Commo
 
 Supporting upstream documentation: https://github.com/nlbair/openplay-py and https://github.com/nlbair/openplay-r.
 
-ScoutIQ modifies the source through cleaning, aggregation, feature engineering, positional profiling, statistical benchmarking, machine learning and generated narratives. ScoutIQ is not affiliated with or endorsed by OpenPlay or Noah Bair. The original release is presently unavailable; the exact snapshot license and upstream authority to redistribute its underlying data still need verification before publishing data or derived artifacts. See [DATA_LICENSE.md](DATA_LICENSE.md).
+ScoutIQ modifies the source through cleaning, aggregation, feature engineering, positional profiling, statistical benchmarking, machine learning and generated narratives. ScoutIQ is not affiliated with or endorsed by OpenPlay or Noah Bair. See [DATA_LICENSE.md](DATA_LICENSE.md) for source credits and applicable terms.
 
 ## License
 

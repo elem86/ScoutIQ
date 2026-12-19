@@ -126,7 +126,7 @@ def group_page(engine, profiles, *, picker, raw_loader, profile_card, save_profi
             st.markdown('**'+names[i]+'**')
             # Each stored assessment refers to its original benchmark, not the interactive benchmark.
             assessments[i] = written_report_panel(root,r)
-    st.caption('Stored assessments retain their original validated benchmarks. No runtime LLM is used. Local research only; do not distribute player-level exports.')
+    st.caption('Stored assessments retain their original validated benchmarks. No runtime LLM is used.')
     if selected:
         st.download_button('Download selected comparison CSV',wide_table(chosen,names).to_csv(index=False).encode('utf-8-sig'),file_name='ScoutIQ_group_comparison.csv',mime='text/csv',key='group_csv')
     notes = st.text_area('Scout observations for comparison PDF',key='group_notes',max_chars=10000)

@@ -198,4 +198,3 @@ def team_page(engine,root,open_profile,save_profile_button):
         st.dataframe(summary[cols].sort_values(['ppg','team'],ascending=[False,True]).rename(columns={'team':'Club','matches':'Matches','wins':'Wins','draws':'Draws','losses':'Losses','points':'Points','ppg':'Points / match','goals_for':'Goals for','goals_against':'Goals against','xgf':'xG / match','xga':'xGA / match','event_matches':'Own event matches','paired_event_matches':'Both sides covered'}),hide_index=True,width='stretch')
         export=summary.drop(columns='team_id').to_csv(index=False).encode('utf-8')
         st.download_button('Download recorded team statistics (CSV)',export,file_name='scoutiq_team_statistics.csv',mime='text/csv',key='team_csv')
-        st.caption('Local research only. Source rights unresolved; do not publish generated data.')

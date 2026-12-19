@@ -97,7 +97,7 @@ def audit(root, verify=True):
         rel = catalogue.relative_to(root).as_posix()
         if not rel.startswith(CATALOGUE+'/'):
             raise ValueError('Unexpected catalogue path')
-        paths[rel]='deterministic v2.1 catalogue (rights review required)'
+        paths[rel]='deterministic v2.1 catalogue'
         row = inspect_file(root, rel, paths[rel])
         if not row['exists']: raise ValueError('Catalogue path unsafe or missing')
         sidecars = [s for s in ('-wal','-shm','-journal') if Path(str(catalogue)+s).exists()]
@@ -139,7 +139,7 @@ def audit(root, verify=True):
             'git':git_review(root),'installed_packages':versions,'static_import_inventory':import_inventory(root),
             'files':files,'required_file_count':len(files),'missing_or_unsafe':missing,
             'total_uncompressed_bytes':total,'checks':checks,
-            'redistribution_status':'NOT CLEARED: inventory is not permission to publish',
+            'redistribution_status':'Attribution and third-party terms: DATA_LICENSE.md',
             'excluded':['personal workspace SQLite','raw data','archived AI drafts and checkpoints','exports and notes','virtual environments','credentials','old report catalogues']}
 
 
@@ -159,7 +159,7 @@ def main():
     print(f"Total existing size: {result['total_uncompressed_bytes']/1024**3:.3f} GiB")
     for key, value in result['checks'].items(): print(f"{key}: {value['status']}")
     print('Report: dist/scoutiq_release_inventory.json')
-    print('No files packaged or uploaded; rights review still required.')
+    print('No files packaged or uploaded.')
     return 1 if result['missing_or_unsafe'] or any(v['status'] in ('error','review') for v in result['checks'].values()) else 0
 
 if __name__=='__main__':

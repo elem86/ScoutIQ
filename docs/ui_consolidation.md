@@ -27,4 +27,4 @@ The map uses the existing `cached_player_matches` loader against `data/processed
 - Run the existing test suite. Validate the app with the local browser and actual Parquet files before merging.
 
 ## Verification boundary
-Standalone tests exercise synthetic appearance tables, Plotly construction, navigation queue contract, mocked Streamlit panel rendering and installer anchors. This environment does not contain the full local dataset or Streamlit runtime; actual browser/data integration remains a local acceptance check. No independent scouting validation is claimed. Upstream source rights remain unresolved.
+Standalone tests exercise synthetic appearance tables, Plotly construction, navigation queue contract, mocked Streamlit panel rendering and installer anchors. This environment does not contain the full local dataset or Streamlit runtime; actual browser/data integration remains a local acceptance check. No independent scouting validation is claimed.

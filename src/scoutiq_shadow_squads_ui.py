@@ -220,6 +220,5 @@ def shadow_page(profiles,root,picker,open_profile,save_profile_button):
             else: _save(store,row,updated)
         save_profile_button(r,prefix+'_watchlist_save')
     st.download_button('Download squad plan (CSV)',export_csv(row['name'],plan),file_name='scoutiq_shadow_squad.csv',mime='text/csv',key=scope+'_export')
-    st.caption('Local research only. Source rights unresolved; do not publish generated data.')
 
 # scoutiq-standalone-sqlite-v1

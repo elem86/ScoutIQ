@@ -14,7 +14,7 @@ import pandas as pd
 KEY = ['comp', 'season', 'player_id']
 LATEST_SEASON = 2025
 TOP_K = 10
-NOTICE = ('Local research only. Age refers to the season start, not today. '
+NOTICE = ('Age refers to the season start, not today. '
           'Current availability is unverified. Distances are role-specific; '
           'statistical similarity is not ability or potential.')
 EXPLANATION_COLUMNS = ['candidate_player_id', 'rank', 'feature', 'reference_z',

@@ -218,4 +218,3 @@ def assistant_page(profiles, raw, open_profile, save_profile_button):
         a,b=st.columns(2)
         with a: st.button('Open player profile',on_click=open_profile,args=(chosen,),key=_PREFIX+'profile_'+sig)
         with b: save_profile_button(row,_PREFIX+'save_'+sig)
-    st.caption('Local research use only. Source licensing remains unresolved; do not publish or commit player-level exports.')

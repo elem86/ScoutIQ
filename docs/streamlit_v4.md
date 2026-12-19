@@ -31,7 +31,7 @@
 - **Comparison:** only two profiles of the *same* recorded position; distinct competition, season and player labels are displayed, including when a single player is compared across seasons.
 - **Unclassified substitutes:** displayed in position-minute experience totals but excluded from positional modelling; no claims about exact in-match tactical roles.
 - **Exploratory status:** similarity distance is not scouting talent or future performance. Temporal holdout was previously inspected; structured independent scouting evaluation remains deferred.
-- **Safety:** source rights and player portraits remain unresolved. Do not deploy publicly or publish the protected player-level data or local artifacts.
+- **Privacy:** do not include credentials, private notes, or unapproved third-party portraits in the repository or release.
 
 ## Local v4 acceptance checklist
 
@@ -51,4 +51,4 @@
 
 ## Git policy
 
-Keep `main` untouched; continue on `feature/multi-position-profiles` until v4 passes locally and is reviewed. Keep player-level source files, generated Parquet/CSV, model Joblib files, credentials, MHTML, faces/portraits and exported review samples out of public Git history until usage rights are clarified. Submit the code/docs/tests after testing and clear outputs from committed notebooks. Merge to `develop` only after local acceptance; do not overwrite v3 before approval.
+Keep `main` untouched; continue on `feature/multi-position-profiles` until v4 passes locally and is reviewed. Keep player-level source files, generated Parquet/CSV, model Joblib files, credentials, MHTML, faces/portraits and exported review samples outside the source-code repository. Submit the code/docs/tests after testing and clear outputs from committed notebooks. Merge to `develop` only after local acceptance; do not overwrite v3 before approval.

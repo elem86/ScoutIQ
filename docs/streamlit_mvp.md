@@ -24,7 +24,7 @@ Open http://127.0.0.1:8501 if the browser does not open automatically. Stop with
 
 ## Scope and limitations
 
-Four navigation pages; historical data only; no percentile/raw-stat player cards, radar charts, persistent shortlist, live data or external requests yet. The app intentionally uses the validated ML index instead of all database profiles. Distances are role-specific, not ability ratings. Manual football plausibility is informally inspected but not formally scored. Source licensing remains unresolved. UI runtime must be tested in the actual project environment before committing. No database/schema/model changes.
+Four navigation pages; historical data only; no percentile/raw-stat player cards, radar charts, persistent shortlist, live data or external requests yet. The app intentionally uses the validated ML index instead of all database profiles. Distances are role-specific, not ability ratings. Manual football plausibility is informally inspected but not formally scored. UI runtime must be tested in the actual project environment before committing. No database/schema/model changes.
 
 ## Phase 2 — profile and comparison UI
 
@@ -40,7 +40,7 @@ Place approved image files in `data/processed/scoutiq_portraits/` (ignored data 
 player_id,file,source_url,author,license,approved
 ```
 
-One row per verified Openplay player ID. `file` is a relative PNG/JPEG/WebP path within the portrait directory; `source_url` is the original http(s) source, `author` is attribution, `license` is the verified reuse license, and `approved=true` is a human approval of both identity and rights. No example player image is bundled. Missing, ambiguous or unapproved entries fall back to initials. Do not use an FM UID as an Openplay ID; construct a crosswalk via name, birth date/year compatibility, and club history, then resolve ambiguous cases manually. Images must be licensed for the intended use, and credit requirements must be followed; local support is not a grant of permission. No automated downloads, scraping, or image requests in the app. Do not commit images or the identity mapping. Public deployment remains blocked by existing data-rights questions.
+One row per verified Openplay player ID. `file` is a relative PNG/JPEG/WebP path within the portrait directory; `source_url` is the original http(s) source, `author` is attribution, `license` is the verified reuse license, and `approved=true` is a human approval of both identity and rights. No example player image is bundled. Missing, ambiguous or unapproved entries fall back to initials. Do not use an FM UID as an Openplay ID; construct a crosswalk via name, birth date/year compatibility, and club history, then resolve ambiguous cases manually. Images must be licensed for the intended use, and credit requirements must be followed; local support is not a grant of permission. No automated downloads, scraping, or image requests in the app. Do not commit images or the identity mapping.
 
 ## Phase 3 — visual polish, before multi-position work
 

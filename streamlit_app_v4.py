@@ -381,7 +381,7 @@ def overview(engine, profiles):
         st.plotly_chart(fig,width='stretch')
     st.subheader('Methodology')
     st.markdown('RMS distance uses equally weighted standardized features within each position. The new Winger retrieval uses **11** features, while its two descriptive archetypes come from the separately selected **eight-feature** clustering model. Smaller distance means a closer statistical profile, not a stronger player. Distances are not comparable across positions.')
-    st.caption('Nine positional models tested locally. Independent video scouting validation is deferred; source rights remain unresolved.')
+    st.caption('Nine positional models tested locally. Independent video scouting validation remains outstanding.')
 
 
 def explorer(engine, profiles):
@@ -686,7 +686,7 @@ def main():
         st.session_state.pop('nlrecruit_results', None)
         load_position_usage.clear()
         clear_team_cache()
-    st.sidebar.warning('Local research only. Source rights unresolved. Do not deploy or publish player-level data.')
+    st.sidebar.caption('Historical data: OpenPlay (Noah Bair)')
     try:
         engine = load_engine(str(ROOT))
     except Exception as exc:

@@ -166,4 +166,4 @@ def pca_page(engine, root, open_profile, save_profile_button):
         cols = ['player','profile_last_team','comp','season','player_id',ROLE,'minutes','archetype','split',x,y]
         if 'assignment_warning' in data: cols.append('assignment_warning')
         st.dataframe(data[cols].rename(columns={x:component_label(x),y:component_label(y)}),hide_index=True,width='stretch')
-    st.caption('Local research only. Archetypes require independent scouting validation; source data rights remain unresolved. Do not publish player-level exports.')
+    st.caption('Archetypes require independent scouting validation.')

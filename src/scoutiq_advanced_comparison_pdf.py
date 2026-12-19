@@ -23,7 +23,7 @@ def group_pdf(rows,names,tables,reference,benchmark,gaps,distances,*,notes='',wr
     def fmt(v,n=1): return '—' if pd.isna(v) else f'{float(v):,.{n}f}'
     story.append(p('ScoutIQ | Advanced player comparison',styles['Title']))
     story.append(p(f'Recorded position: {rows[0]["primary_position"]} | Reference: {names[reference]} | Benchmark: {benchmark}'))
-    story.append(p('Local research only. Do not distribute player-level outputs. Percentiles are numeric ranks in each profile’s own season, not ability scores. Peers: at least 900 recorded role minutes and 10 finite values per metric. No adjustment for league strength.'))
+    story.append(p('Data: OpenPlay (Noah Bair), CC BY 4.0 as declared upstream. Percentiles are numeric ranks in each profile’s own season, not ability scores. Peers: at least 900 recorded role minutes and 10 finite values per metric. No adjustment for league strength.'))
     h('Selected exact profiles')
     grid([['Profile','Competition','Season','Player ID','Recorded club','Minutes']]+[[name,r['comp'],r['season'],r['player_id'],r['profile_last_team'],fmt(r['minutes'],0)] for name,r in zip(names,rows)],[200,85,85,70,200,90])
     if any(float(r['minutes'])<900 for r in rows): story.append(p('Caution: one or more profiles have fewer than 900 recorded positional minutes.'))

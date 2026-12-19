@@ -340,7 +340,7 @@ def main():
     if st.sidebar.button('Reload and verify local artifacts'):
         load_engine.clear()
         load_raw.clear()
-    st.sidebar.warning('Local research only. Source rights unresolved. Do not deploy or publish player-level data.')
+    st.sidebar.caption('Historical data: OpenPlay (Noah Bair)')
     try:
         engine = load_engine(str(ROOT))
     except Exception as exc:

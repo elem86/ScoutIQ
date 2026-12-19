@@ -1,7 +1,7 @@
 """Read-only nine-role ScoutIQ similarity engine and release-candidate builder.
 
 Does not modify the legacy ScoutIQ similarity engine or Streamlit MVP.
-All player-level data and model artifacts must remain local/private until licensing is cleared.
+Generated runtime assets are kept outside the source-code repository.
 
 Clustering: retained 8-feature merged Winger model from Notebook 19A.
 Retrieval: 11-feature independently scaled Winger union from Notebook 18C.

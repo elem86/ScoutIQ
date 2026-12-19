@@ -49,7 +49,7 @@ The builder verifies the source 19A/19B artifact manifests, preserves the old 19
 3. Run `python -m unittest discover -s tests -p "test_scoutiq*.py" -v` in your existing environment.
 4. Open Notebook 20 from `notebooks/` and execute **Restart Kernel and Run All Cells**.
 5. Send the final summary and any errors before committing; clear notebook outputs before Git commit.
-6. Do not commit generated data, images, individual player details, Parquet, Joblib, audit CSVs or credentials; source licensing and permissions remain unresolved.
+6. Do not commit generated data, images, individual player details, Parquet, Joblib, audit CSVs or credentials.
 
 ## Loading the new engine
 

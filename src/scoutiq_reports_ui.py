@@ -42,7 +42,7 @@ def profile_report_panel(engine,row,raw,metrics,ml_ready,usage_loader,assessment
     from src.scoutiq_season_reports import THRESHOLDS, season_export_plan, require_position_assessment
     from src.scoutiq_nine_role_app_support import resolve_display_profile, descriptive_percentiles, league_label, season_label
     with st.expander('Export player scouting report (PDF)'):
-        st.caption(f'All positions refer to this competition and season: {league_label(row.comp)} · {season_label(row.season_start)}. Local research only; do not distribute.')
+        st.caption(f'All positions refer to this competition and season: {league_label(row.comp)} · {season_label(row.season_start)}.')
         scope='report_profile_'+repr(profile_key(row))
         modes=['All recorded positions in selected season','Selected position only'] if raw is not None else ['Selected position only']
         mode=st.radio('Report scope',modes,key=scope+'_mode')
@@ -111,7 +111,7 @@ def profile_report_panel(engine,row,raw,metrics,ml_ready,usage_loader,assessment
 
 def comparison_report_panel(engine,a,b,raw,metrics_a,metrics_b,ready_a,ready_b,root=None):
     with st.expander('Export player comparison (PDF)'):
-        st.caption('Includes both player profiles, performance statistics and comparable charts. Local research only.')
+        st.caption('Includes both player profiles, performance statistics and comparable charts.')
         scope='report_comparison_'+repr((profile_key(a),profile_key(b)))
         notes=st.text_area('Scout observations for comparison',key=scope+'_notes',max_chars=10000)
         include_written=st.checkbox('Include written scouting assessments and comparison summary',value=True,key=scope+'_written')
@@ -132,7 +132,7 @@ def comparison_report_panel(engine,a,b,raw,metrics_a,metrics_b,ready_a,ready_b,r
 
 def shortlist_report_panel(active,entries,engine,raw_loader,usage_loader,root):
     with st.expander('Export active watchlist (PDF)'):
-        st.caption('Includes saved priorities, status, notes and optional player statistics. Local research only.')
+        st.caption('Includes saved priorities, status, notes and optional player statistics.')
         detailed=st.checkbox('Include individual scouting statistics and radars',value=True,key='shortlist_detail')
         written=st.checkbox('Include written assessments',value=True,disabled=not detailed,key='shortlist_written')
         compare=st.checkbox('Include same-position group comparisons (up to five per radar)',value=True,disabled=not detailed,key='shortlist_compare')

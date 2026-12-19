@@ -30,7 +30,7 @@ The map uses season, competition, cluster, data split, minutes, age and career-s
 6. Verify original Visual analysis, Player comparison (both modes), and Watchlists remain functional.
 7. Confirm git contains only the source, installer, tests, documentation and application integration. Do not commit generated data, local images, exports, credentials or model files.
 
-14 synthetic tests passed in the package authoring environment. Run the full existing suite and local browser acceptance against the actual release and database. Public deployment and external scouting validity remain unresolved.
+14 synthetic tests passed in the package authoring environment. Run the full existing suite and local browser acceptance against the actual release and database. Independent external scouting validation remains outstanding.
 
 ## Usability update
 
