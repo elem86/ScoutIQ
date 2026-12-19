@@ -4,6 +4,8 @@ Data-driven football scouting, recruitment and talent identification platform.
 
 ScoutIQ is an independent, offline-first football analytics project. It combines recorded player performance, position-specific statistical benchmarking and machine learning with practical scouting and recruitment workflows.
 
+**[Download ScoutIQ v1.0.0 for Windows](https://github.com/elem86/ScoutIQ/releases)** — select the full ScoutIQ ZIP under Assets, not GitHub's automatic source-code archive.
+
 ## Features
 
 - Player search, position maps, career and match history, statistical profiles and comparisons.
@@ -40,11 +42,16 @@ The research snapshot covers seasons 2018/19–2025/26 where available. The repo
 
 Benchmarks use the same recorded role and season across covered leagues, generally with peers having at least 900 positional minutes and at least ten valid metric values. Percentiles are descriptive statistical ranks, not ability scores. No league-strength adjustment is implied. Position maps count recorded match roles, not in-match movement. Video-review prompts are suggestions rather than observed scouting findings.
 
-## Windows installation (full release candidate)
+## Windows installation (v1.0.0)
 
-Extract the local release ZIP to a new writable folder. Install 64-bit Python 3.14 if needed, run `Setup.bat` once (internet required for pip), then double-click `Launch_ScoutIQ.bat`. The application runs locally in your browser. No PostgreSQL server, Ollama or model training is needed at runtime. See [installation and clean-install testing](docs/RELEASE_INSTALL.md).
+1. Open [GitHub Releases](https://github.com/elem86/ScoutIQ/releases) and download the full ScoutIQ ZIP under Assets.
+2. Extract it to a new writable folder; do not use the automatic GitHub source-code ZIP.
+3. Install 64-bit Python 3.14 if needed, then run `Setup.bat` once (internet required for pip).
+4. Double-click `Launch_ScoutIQ.bat` to open ScoutIQ locally in your browser.
 
-The full local test archive includes the 25 audited runtime artifacts, including the matching deterministic report catalogue; it excludes private recruitment workspaces, raw inputs and unvalidated AI drafts. A plain Git checkout does not contain these ignored data files. See [DATA_LICENSE.md](DATA_LICENSE.md) for third-party attribution and terms.
+No PostgreSQL server, Ollama or model training is needed at runtime. The project owner confirmed successful clean-install and functional testing on Windows on December 19, 2026. See [installation and clean-install testing](docs/RELEASE_INSTALL.md).
+
+The full release archive includes the 25 audited runtime artifacts, including the matching deterministic report catalogue; it excludes private recruitment workspaces, raw inputs and unvalidated AI drafts. A plain Git checkout does not contain these ignored data files. See [DATA_LICENSE.md](DATA_LICENSE.md) for third-party attribution and terms.
 
 <!-- scoutiq-local-release-preparation -->
 
@@ -59,7 +66,7 @@ python -m streamlit run streamlit_app_v4.py
 
 The development checkout requires the matching local data and pretrained model/catalogue artifacts. Watchlists, shadow squads and saved searches use SQLite, automatically created under `data/processed/scoutiq_workspace.sqlite` on first use; no PostgreSQL service or password is required for those features. These are not automatically installed by Git clone. See the existing project documentation under `docs/` for data and analysis workflows. Do not put passwords, scout notes or private checkpoints in Git.
 
-The intended v1.0 distribution is one full-featured release with matching runtime assets, database initialization and simplified launch instructions. A complete download-and-run package has not yet been released or clean-install tested.
+For a ready-to-install distribution, use the full ZIP in GitHub Releases rather than a development checkout.
 
 ## Existing recruitment workspace
 
