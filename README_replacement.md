@@ -1,0 +1,48 @@
+# ScoutIQ
+
+Data-driven football scouting, recruitment and talent identification platform.
+
+ScoutIQ is an independent, offline-first football analytics project. It combines recorded player performance, position-specific statistical benchmarking and machine learning with practical scouting and recruitment workflows.
+
+## Features
+
+- Player search, position maps, career and match history, statistical profiles and comparisons.
+- Position-specific player similarity, playing-style maps and recruitment searches, including offline natural-language criteria.
+- Team profiles, watchlists and shadow squads.
+- Evidence-linked written statistical assessments and PDF exports.
+- A single evidence-linked scouting assessment per available player/competition/season/role, with consistent statistical PDF exports. No live language model required.
+
+## Data and analytical coverage
+
+The research snapshot covers seasons 2018/19–2025/26 where available. The report-preparation run produced 51,746 player/competition/season/role statistical records and 10,775 readable AI drafts (one failed AI attempt). These are profile counts, not unique players. Screening flagged 9,197 AI drafts and did not flag 1,578. Flags are heuristics, not verified factual errors. Because semantic validation remains incomplete, the AI drafts are retained privately for research and excluded from the application and PDF exports. The application uses the existing deterministic v2.1 catalogue where exact matching assessments are available. Independent football validation remains outstanding.
+
+Benchmarks use the same recorded role and season across covered leagues, generally with peers having at least 900 positional minutes and at least ten valid metric values. Percentiles are descriptive statistical ranks, not ability scores. No league-strength adjustment is implied. Position maps count recorded match roles, not in-match movement. Video-review prompts are suggestions rather than observed scouting findings.
+
+## Running locally (development checkout)
+
+Use a compatible Python virtual environment and install the project requirements. On Windows, from the project root:
+
+```powershell
+python -m pip install -r requirements-pipeline.txt -r requirements-streamlit.txt
+python -m streamlit run streamlit_app_v4.py
+```
+
+The development checkout requires the matching local data, pretrained model/catalogue artifacts, and configured PostgreSQL databases for database-backed features. These are not automatically installed by Git clone. See the existing project documentation under `docs/` for data and analysis workflows. Do not put passwords, scout notes or private checkpoints in Git.
+
+The intended v1.0 distribution is one full-featured release with matching runtime assets, database initialization and simplified launch instructions. A complete download-and-run package has not yet been released or clean-install tested.
+
+## Data attribution
+
+Historical football data used in the research snapshot is from **openplay (Noah Bair)**, original repository: https://github.com/nlbair/openplay, release `data-v0.1.0` (dataset v0.1.0).
+
+The upstream package documentation declares the data license as **Creative Commons Attribution 4.0 International (CC BY 4.0)**: https://creativecommons.org/licenses/by/4.0/.
+
+Supporting upstream documentation: https://github.com/nlbair/openplay-py and https://github.com/nlbair/openplay-r.
+
+ScoutIQ modifies the source through cleaning, aggregation, feature engineering, positional profiling, statistical benchmarking, machine learning and generated narratives. ScoutIQ is not affiliated with or endorsed by OpenPlay or Noah Bair. See [DATA_LICENSE.md](DATA_LICENSE.md) for source credits and applicable terms.
+
+## License
+
+ScoutIQ application code is licensed under the [MIT License](LICENSE). This does not grant rights to third-party datasets, model weights or other third-party assets. Their own terms apply.
+
+<!-- scoutiq-single-report-policy -->

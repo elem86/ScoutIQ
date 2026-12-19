@@ -1,0 +1,8 @@
+pandas
+numpy
+pyarrow
+requests
+psycopg[binary]
+pytest
+scikit-learn
+joblib

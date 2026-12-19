@@ -1,0 +1,30 @@
+# ScoutIQ — positions played and UI consolidation
+
+## Scope
+Presentation-only improvements on the merged recruitment baseline. No new external data, databases, Python packages, models, report prompts, fingerprints or signed report inputs. The abandoned shot/pass event feature is not part of this change.
+
+## Install
+1. Create `feature/ui-consolidation-position-map` from the latest `develop` in GitHub Desktop. Do not overwrite unrelated local changes. Extract the archive at the repository root (contains `src`, `tests`, `docs` and `install_ui_consolidation.py`).
+2. `python install_ui_consolidation.py --dry-run` checks integration anchors and prepares changes without writing existing app files. If it fails, stop; send the diagnostic rather than forcing the install.
+3. `python install_ui_consolidation.py` patches existing UI files after validating Python syntax; backups of the original changed files are stored locally in `data/ui_consolidation_backups/`. Do not commit backups/data. Installer is repeatable and refuses unexpected or partial main-file structures.
+4. `python -m unittest discover -s tests -p "test_scoutiq_ui_consolidation.py" -v`
+5. Restart Streamlit (`python -m streamlit run streamlit_app_v4.py`). Keep the independent Ollama batch running.
+
+## Navigation
+Six top-level sections replace 12 flat links: Home, Players (Find a player, Player profile, Compare players), Recruitment (Describe your target, Search by statistics, Find similar players), Teams (Club profiles), Analysis (Compare statistics, Playing-style map), My scouting (Watchlists, Shadow squads). All canonical routes remain unchanged internally. The sidebar now uses expandable section buttons rather than a Choose view dropdown. Selecting a multi-page section opens its first view and displays its child buttons directly underneath. Selecting the active section collapses or reopens it without changing the current page. Single-page Home and Teams open directly. The active child is marked with a check. Existing queued navigation requests are applied before buttons render and automatically expand the destination section, even if it was collapsed. Existing profile modules now appear in Performance, Career & matches, Scouting report, Similar players and Model details tabs; Streamlit renders tab content eagerly. No features are deleted. Important warnings and methodology remain available. Wording changes deliberately target presentation copy only. The second wording pass adds 115 reviewed display changes across 13 UI files: main app, manual and natural-language recruitment, player comparisons, club profiles, career, match form, playing-style maps, visual analysis, written reports, report exports, watchlists and shadow squads. Internal option values, model names/IDs, CSV schemas, stored data and search decisions are retained. Routine recruitment assumptions are in an expandable details section; unresolved or unsupported requests remain visible. Technical concepts needed to understand calculations (percentiles, expected goals, per-90 rates, minutes thresholds and coverage limits) are explained in plain language rather than relabeled as ability ratings. The original UI source is preserved in the installer backup.
+
+## Update an existing UI-consolidation branch
+Extract the cumulative updated ZIP over the earlier files, then rerun the dry run and installer. Do not create a new branch. The installer recognizes the existing profile tabs and position-map integration and does not repeat them. Test coverage includes the existing Windows UTF-8/CRLF/BOM regression.
+
+## Positions played
+The map uses the existing `cached_player_matches` loader against `data/processed/openplay_v0_1_0/player_match_clean.parquet` and `matches_clean.parquet`, and reconciles the player's minutes with the original observed-position foundation via `reconcile_usage`. No online service, no new database writes. The provider position codes in the clean file are more granular than the nine model groups: e.g. DL and DR are separate slots, ML/MR and AML/AMR are separate. All 16 documented source codes have explicit schematic pitch slots. DML/DMR are wide defensive positions; LWB/RWB are diagram labels, not a new model grouping. Unknown/Sub minutes are counted in the table but not drawn. All positive-minute appearances are counted once. Goals and assists are appearance-level totals, with missing evidence blank; they are not in-match position-specific events. The pitch is a schematic of lineup positions, not a touch map. Default period is the player's latest season with recorded appearances across the covered competitions, even if the profile is from another season. A period selection applies only to the diagram/table. Other profile statistics remain scoped to the currently selected profile. Career scope includes only covered competitions/seasons. Marker size is based on minutes or appearances, with a readable minimum size.
+
+## Local acceptance checks
+- Test a player with a history at both left-back and right-back; check the distinct circles and table minutes.
+- Change from latest to a historical season and all recorded career. Confirm totals against match logs; check unknown substitute minutes are included but not plotted.
+- Navigate from Overview, recruitment results, team squad lists, similar-player results, watchlists, and shadow squads into a profile; verify the grouped sidebar follows each requested route. Open comparisons from watchlists and save an exact profile.
+- Inspect each profile tab and all twelve original page routes. Verify recruitment filters and result scores have not changed.
+- Run the existing test suite. Validate the app with the local browser and actual Parquet files before merging.
+
+## Verification boundary
+Standalone tests exercise synthetic appearance tables, Plotly construction, navigation queue contract, mocked Streamlit panel rendering and installer anchors. This environment does not contain the full local dataset or Streamlit runtime; actual browser/data integration remains a local acceptance check. No independent scouting validation is claimed.

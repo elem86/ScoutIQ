@@ -1,0 +1,11 @@
+# Full-season player scouting reports (v4.5.1)
+
+Player Profile > Export player scouting report (PDF) defaults to **All recorded positions in selected season**. The scope is the selected player ID, competition and season, not all clubs/leagues across a transfer. The default minimum of 1 minute includes every positive-minute mapped role with exact source statistics, regardless of ML eligibility. Other thresholds: 180, 450, 900. The overview retains excluded roles and unclassified minutes. A missing exact role is explicitly listed as unavailable; no cross-role substitute. If the usage source is missing, shares and unclassified minutes are unavailable. A detected mismatch in role minutes prevents a full-season export.
+
+Each included role starts on a separate page, reusing the individual report renderer: exact attacking totals, descriptive percentiles, named radar (when enough finite axes), optional written assessment, supporting evidence, and optional similarity recommendations if eligible. Written reports are verified using the exact four-part key and minutes. Missing/stale reports are noted; no generated prose or new AI calls. Scout notes and limitations appear once at the end. Selected-position mode and watchlist/comparison exports are unchanged. Do not distribute private player-level reports.
+
+## Compatibility fix
+The v4.5 weighted-search addition changed `scoutiq_criteria_search.py`, which is part of the strict precomputed report catalogue input signature. This update restores the original v4.3 file byte-for-byte and relocates the v4.5 ranking function to `scoutiq_weighted_search.py`. The recruitment UI and tests import the relocated function. No change to scoring, percentile calculations, or the catalogue signature policy; no bypass. If another signed input has changed (including line endings), written reports may still be unavailable. Investigate before regenerating. No generated data included in this package.
+
+## Tests
+Run `python -m unittest discover -s tests -p "test_scoutiq*.py" -v`. Eight new season export tests; reconstructed baseline plus new tests ran 216 (215 passed; one live DB skipped). Test default export, threshold, selected-role export, non-ML roles, written report availability, PDF page order, and weighted search locally. Streamlit and live database were not tested in build environment.

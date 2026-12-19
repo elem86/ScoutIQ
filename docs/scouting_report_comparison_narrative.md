@@ -1,0 +1,7 @@
+# v4.4.4 — Written comparison and individual-first shortlist
+
+On Player Comparison > Export player comparison (PDF), the new checked-by-default option includes a descriptive comparison summary plus each exact profile's complete precomputed v2.1 written assessment and linked evidence. The summary selects up to three largest shared percentile gaps of at least 15 points. It requires finite raw values, valid percentiles and at least ten benchmark peers for each profile; it does not assert that higher is better. Each profile uses its own season benchmark. These thresholds are presentation heuristics, not a model. If a stored assessment is unavailable, the export states that and retains the available statistics and other assessment. Turning off the option preserves the compact comparison. No runtime LLM is required.
+
+Detailed watchlist PDFs retain the opening shortlist index, then all individual player reports in saved order, followed by same-position group comparisons, saved observations and methodology. Compact exports remain unchanged. No changes to underlying statistics, models, report catalogues or database tables.
+
+Run `python -m unittest discover -s tests -p "test_scoutiq*.py" -v`. Reconstructed baseline plus five new tests: 196 tests run, 195 passed, one opt-in PostgreSQL test skipped. Browser and local real-data validation remain outstanding. Keep generated artifacts outside the source-code repository.
