@@ -59,7 +59,7 @@ Decision: ship one deterministic evidence-linked assessment interface, not AI dr
 
 ## 5. What we can and cannot claim
 
-**Supported:** a reproducible data-cleaning process; recorded-role segmentation; descriptive percentiles; historically evaluated, explainable similarity; a completed statistical report catalogue; functional local recruitment workflows; an audited runtime inventory. The user confirmed functional testing; full final automated output and independent clean-install evidence have not been supplied for this documentation pass.
+**Supported:** a documented data-cleaning process that can be repeated with the retained source snapshot; recorded-role segmentation; descriptive percentiles; historically evaluated, explainable similarity; a completed statistical report catalogue; functional local recruitment workflows; an audited runtime inventory. The developer confirmed functional testing and successful Windows clean-install testing on December 19, 2026; full final automated output and independent clean-install evidence have not been supplied for this documentation pass.
 
 **Not established:** causal player development, future potential, predictive transfer accuracy, superiority over human scouts, league-strength adjustment, current transfer availability, independent validation of tactical labels or AI narrative factual-error rates. The cleared Notebook 08 contains an exploratory paired-development test design but no executed effect estimates, confidence intervals or p-values in the repository. Do not invent them or present planned hypotheses as findings.
 
@@ -79,4 +79,4 @@ Decision: ship one deterministic evidence-linked assessment interface, not AI dr
 - `README.md`, `docs/report_quality_evaluation.md`, `docs/scouting_intelligence_v21.md`: report policy and quality-evaluation method.
 - Local `dist/scoutiq_release_inventory.json` supplied during release preparation: aggregate runtime and catalogue verification; not a file to commit.
 
-Data: OpenPlay (Noah Bair), declared CC BY 4.0 in upstream documentation; see `DATA_LICENSE.md`. No player-level source data are included in this document.
+Data: OpenPlay (Noah Bair), dataset v0.1.0, declared CC BY 4.0 in upstream documentation. The release was obtained while available; as of December 23, 2026, the original published download is inaccessible. Research relies on the retained snapshot and the app on local derived artifacts. Underlying third-party redistribution rights have not been independently verified; see `DATA_LICENSE.md`. No player-level source data are included in this document.
