@@ -74,13 +74,13 @@ Existing PostgreSQL users can transfer their saved watchlists, notes, shadow squ
 
 ## Data attribution
 
-Historical football data used in the research snapshot is from **openplay (Noah Bair)**, original repository: https://github.com/nlbair/openplay, release `data-v0.1.0` (dataset v0.1.0).
+The historical data comes from **OpenPlay (Noah Bair)**, original repository: https://github.com/nlbair/openplay, dataset release `data-v0.1.0` (v0.1.0). I obtained the release while it was available for research. As of December 23, 2026, the original data release is no longer accessible at its published location. ScoutIQ uses the retained local snapshot and matching derived artifacts, not a live OpenPlay connection.
 
 The upstream package documentation declares the data license as **Creative Commons Attribution 4.0 International (CC BY 4.0)**: https://creativecommons.org/licenses/by/4.0/.
 
-Supporting upstream documentation: https://github.com/nlbair/openplay-py and https://github.com/nlbair/openplay-r.
+Supporting upstream documentation: https://github.com/nlbair/openplay-py and https://github.com/nlbair/openplay-r. These are client packages, not substitutes for the full historical dataset. Re-running the research pipeline from raw inputs requires the retained source snapshot; a Git clone alone cannot recreate it. The released app can run locally using its packaged runtime artifacts.
 
-ScoutIQ modifies the source through cleaning, aggregation, feature engineering, positional profiling, statistical benchmarking, machine learning and generated narratives. ScoutIQ is not affiliated with or endorsed by OpenPlay or Noah Bair. See [DATA_LICENSE.md](DATA_LICENSE.md) for source credits and applicable terms.
+ScoutIQ modifies the source through cleaning, aggregation, feature engineering, positional profiling, statistical benchmarking, machine learning and report generation. ScoutIQ is independent of OpenPlay and its author. The original author's authority to license any underlying third-party data has not been independently verified. See [DATA_LICENSE.md](DATA_LICENSE.md) for attribution and release policy.
 
 ## License
 
