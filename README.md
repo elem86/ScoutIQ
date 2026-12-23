@@ -6,6 +6,8 @@ ScoutIQ is an independent, offline-first football analytics project. It combines
 
 **[Download ScoutIQ v1.0.0 for Windows](https://github.com/elem86/ScoutIQ/releases)** — select the full ScoutIQ ZIP under Assets, not GitHub's automatic source-code archive.
 
+**Project article:** [I Built ScoutIQ and Left 10,775 AI Scouting Drafts Out of It](https://medium.com/@hunorby/i-built-scoutiq-and-left-10-775-ai-scouting-drafts-out-of-it-5f0af6849fa1) (Medium) — the development process, analytical decisions, and why the unvalidated AI-generated drafts were excluded from the app.
+
 ## Features
 
 - Player search, position maps, career and match history, statistical profiles and comparisons.
